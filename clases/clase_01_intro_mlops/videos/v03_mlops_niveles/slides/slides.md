@@ -6,6 +6,19 @@
 > **Nota de diseño transversal:** para el bloque de niveles, usar **un mismo diagrama base
 > de etapas que se va llenando de automatización** al pasar de nivel a nivel, en lugar de
 > tres diagramas independientes. Así se ve una progresión y no tres cosas separadas.
+>
+> **Versión HTML:** `slides/html/index.html` (mismo sistema visual que v01/v02). Cada `[C]` del
+> teleprompter es un paso de la diapositiva. `?all` muestra cada diapositiva completa, `?notr` quita
+> transiciones.
+>
+> El diagrama base de niveles es una fila de 8 etapas (Ingesta → Preparación → Entrenamiento →
+> Evaluación → Registro → Despliegue → Servicio de predicción → Monitoreo):
+> - **Nivel 0:** todas grises, un ícono de intervención manual sobre cada transición, monitoreo punteado ("sin monitoreo"), sin ciclo.
+> - **Nivel 1:** las 5 primeras en violeta dentro de "PIPELINE AUTOMATIZADO", ciclo naranja de disparadores desde Monitoreo. Arriba, "Código del pipeline" → "despliegue a mano" (el único ícono manual que queda).
+> - **Nivel 2:** "despliegue a mano" pasa a ser "CI/CD del pipeline"; copias del contenedor detrás ("× varios pipelines").
+>
+> **Imágenes propias de v03** (en `slides/html/img/`, generadas con el estilo de los íconos de v02):
+> `manual.png` (diap. 18, 22, 26), `devops_muro.png` (8), `servidor.png` (13), `poc.png` y `produccion.png` (19).
 
 ---
 

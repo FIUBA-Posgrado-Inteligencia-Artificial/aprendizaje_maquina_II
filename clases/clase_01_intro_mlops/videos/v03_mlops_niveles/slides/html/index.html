@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MLOps: definición y niveles de madurez</title>
+<style>
+@font-face{font-family:'Agrandir Heavy';src:url('fonts/agrandir-heavy.ttf') format('truetype');font-display:block}
+@font-face{font-family:'Agrandir Narrow Medium';src:url('fonts/agrandir-narrow-medium.ttf') format('truetype');font-display:block}
+@font-face{font-family:'Agrandir';src:url('fonts/agrandir.ttf') format('truetype');font-display:block}
+@font-face{font-family:'Agrandir Medium';src:url('fonts/agrandir-medium.ttf') format('truetype');font-display:block}
+@font-face{font-family:'Agrandir Bold';src:url('fonts/agrandir-bold.ttf') format('truetype');font-display:block}
+@font-face{font-family:'Agrandir Bold Italics';src:url('fonts/agrandir-bold-italics.ttf') format('truetype');font-display:block}
+@font-face{font-family:'Agrandir Italics';src:url('fonts/agrandir-italics.ttf') format('truetype');font-display:block}
+/* Paleta tomada de v01/v02 */
+:root{--sw:1920px;--sh:1080px;
+  --gray:#929292;--light:#E4E4E4;--purple:#CB6CE6;--lilac:#E2A9F1;--orange:#FF914D;--green:#7ED957;
+  --cyan:#5CE1E6;--teal:#0097B2;--yellow:#FFDE59;--red:#FF3131;--coral:#FF5757;--pink:#FF66C4}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#111;overflow:hidden}
+#deck{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.slide{position:absolute;width:var(--sw);height:var(--sh);overflow:hidden;display:none;transform-origin:center center;
+  background:#fff;color:#000;font-family:'Agrandir';font-size:44px;line-height:1.4;
+  font-synthesis:none;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+.slide.on,.slide.prev{display:block}
+.slide.dark{background:#000;color:#fff}
+b{font-family:'Agrandir Bold';font-weight:normal}
+em{font-family:'Agrandir Italics';font-style:normal}
+b em,em b{font-family:'Agrandir Bold Italics'}
+.abs{position:absolute}
+
+/* Cabecera (la inyecta el script en cada .slide que no sea .nohdr) */
+.hdr{position:absolute;left:0;top:0;width:100%;height:170px;pointer-events:none;line-height:1}
+.hdr img{position:absolute;left:109px;top:103px;width:57px;height:55px}
+.hdr .l1,.hdr .r1{position:absolute;top:104px;font:21.3px 'Agrandir Bold'}
+.hdr .l2,.hdr .r2{position:absolute;top:133px;font:18.7px 'Agrandir Medium'}
+.hdr .l1,.hdr .l2{left:186px}
+.hdr .r1,.hdr .r2{right:108px;text-align:right}
+.hdr.foot{top:814px}
+
+/* Portada y despedida */
+.bg{position:absolute;left:420px;top:-420px;width:1080px;height:1920px;transform:rotate(90deg);object-fit:cover}
+.cover .hdr img{left:108px;top:104px;width:78px;height:75px}
+.cover .hdr .l1{left:203px;top:96px;font-size:32px}
+.cover .hdr .l2{left:203px;top:141px;font-size:26.7px}
+.cover .hdr .r1{top:104px;font-size:32px}
+.cover .hdr .r2{top:145px;font:26.7px 'Agrandir'}
+.cover h1{position:absolute;left:0;right:0;top:372px;text-align:center;color:#fff;font:147px/128px 'Agrandir Heavy'}
+.cover h3{position:absolute;left:0;right:0;top:786px;text-align:center;color:#fff;font:54px/56px 'Agrandir Narrow Medium';letter-spacing:1.1px}
+.thanks h1{position:absolute;left:0;right:0;top:372px;text-align:center;color:#fff;font:170px/160px 'Agrandir Bold'}
+
+/* Sección */
+.sec h1{position:absolute;left:190px;right:190px;top:0;bottom:0;display:flex;align-items:center;justify-content:center;
+  text-align:center;font:96px/100px 'Agrandir Heavy';text-transform:uppercase}
+
+/* Contenido */
+.cnt{position:absolute;left:137px;right:137px;top:236px;bottom:80px}
+h2{font:49px/1.4 'Agrandir Bold';margin-bottom:28px}
+h2 .n{color:var(--purple)}
+.big{font:110px/1.05 'Agrandir Heavy';text-transform:uppercase;text-align:center}
+.qt{font:46px/1.35 'Agrandir Medium';color:var(--purple);text-transform:uppercase;text-align:center}
+.qt b{font-family:'Agrandir Bold'}
+.note{font:38px/1.4 'Agrandir Italics';color:var(--purple)}
+.note b{font-family:'Agrandir Bold Italics'}
+.warn{color:var(--red)}
+ul.b{list-style:none}
+ul.b li{position:relative;padding-left:46px;margin:10px 0}
+ul.b li::before{content:'•';position:absolute;left:10px;font-family:Arial}
+ol.n{list-style:none;counter-reset:n}
+ol.n li{position:relative;padding-left:62px;margin:14px 0;counter-increment:n}
+ol.n li::before{content:counter(n) '.';position:absolute;left:0;font-family:'Agrandir Bold';color:var(--purple)}
+.sm{font-size:34px}
+[data-dif] h2{padding-right:360px}
+.cols{display:grid;grid-template-columns:1fr 1fr;column-gap:70px}
+
+/* Cajas tipo v02 */
+.box{display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;background:var(--gray);
+  font:24px/1.25 'Agrandir Medium';padding:6px}
+.card{padding:34px 30px;text-align:center;font-size:34px;line-height:1.35}
+.card b{display:block;margin-bottom:8px}
+
+/* Fragmentos: aparecen con cada click */
+.f{opacity:0;transition:opacity .35s ease}
+.f.in{opacity:1}
+
+/* Ícono de intervención manual */
+.man{position:absolute;width:56px;height:56px;border-radius:50%;background:url(img/manual.png) center/contain no-repeat}
+.man.pulse{box-shadow:0 0 0 10px rgba(255,49,49,.25),0 0 0 22px rgba(255,49,49,.12)}
+
+/* Diagrama de niveles */
+.lvl{position:absolute;left:137px;width:1646px}
+.lvl svg{position:absolute;left:0;top:0;overflow:visible}
+.lvl .box{position:absolute}
+.lvl .ghost{background:#fff;color:var(--gray);border:3px dashed var(--gray)}
+.lvl .tag{position:absolute;font:22px 'Agrandir Bold';white-space:nowrap}
+
+#hud{position:fixed;right:14px;bottom:10px;font:12px system-ui,sans-serif;color:#bbb;background:rgba(0,0,0,.55);
+  padding:4px 9px;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none}
+body.hud #hud{opacity:1}
+@media print{
+  @page{size:1920px 1080px;margin:0}
+  html,body{height:auto;overflow:visible;background:none}
+  #deck{position:static;display:block}
+  .slide{display:block!important;position:relative;transform:none!important;page-break-after:always;break-after:page}
+  .f{opacity:1!important}
+  #hud{display:none}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- Ícono de persona de los roles (v01) -->
+    <symbol id="persona" viewBox="0 0 83.4 81.36"><path d="M27.23,5.5L25.39,7.24C24.67,7.92 23.27,9.55 22.7,10.37L22.11,11.22C21.82,11.65 21.34,12.56 21.17,13.05L19.74,17.01C19.47,17.78 19.02,19.53 18.9,20.34L18.77,21.19C18.7,21.58 18.63,22.51 18.63,22.91L18.63,24.71C18.63,25.54 18.79,27.46 18.93,28.28L19.18,29.76C19.29,30.46 19.7,31.96 19.95,32.63L20.74,34.69C21.13,35.72 22.17,37.63 22.82,38.52L24.67,41.07C25.21,41.82 26.42,43.02 27.16,43.57L27.93,44.12C28.27,44.37 28.87,44.94 29.13,45.27L29.39,45.6C29.45,45.67 29.46,45.76 29.43,45.84C29.4,45.92 29.33,45.98 29.24,46L26.22,46.5C24.9,46.72 21.87,47.47 20.6,47.9L19.22,48.36C18.56,48.58 17.2,49.2 16.59,49.55L14.99,50.5C14.19,50.97 12.72,52.1 12.07,52.76L10.5,54.33C9.72,55.11 8.34,56.87 7.78,57.81L6.38,60.14C5.75,61.19 4.4,63.83 3.92,64.96L3.27,66.47C2.98,67.15 2.38,68.84 2.18,69.55L0.8,74.47C0.54,75.39 0.19,77.4 0.13,78.34L0.02,80.07C0.01,80.22 0.08,80.36 0.2,80.44L0.39,80.57C0.63,80.73 0.97,80.83 1.26,80.83L15.64,80.83C15.88,80.83 16.1,80.93 16.27,81.1L16.35,81.17C16.47,81.29 16.63,81.36 16.8,81.36L16.8,81.36C16.96,81.36 17.1,81.27 17.18,81.12L17.19,81.1C17.27,80.94 17.44,80.83 17.62,80.84L81.67,81.09C81.96,81.1 82.3,80.99 82.54,80.83L82.74,80.7C82.85,80.63 82.98,80.48 83.04,80.36L83.25,79.94C83.38,79.68 83.43,79.35 83.38,79.06L83.02,77.06C82.87,76.17 82.35,73.98 82.09,73.12L81.2,70.15C80.79,68.8 79.6,65.66 79.01,64.38L77.89,61.98C77.44,61 76.19,58.78 75.59,57.87L74.93,56.89C74.63,56.43 73.84,55.44 73.47,55.03L72.16,53.63C71.53,52.95 70.05,51.66 69.29,51.14L68.37,50.5C67.93,50.2 66.91,49.64 66.42,49.43L64.18,48.46C63.1,48 60.7,47.27 59.54,47.04L55.5,46.27C55.28,46.22 55.11,46.03 55.11,45.8L55.11,45.7C55.11,45.52 55.01,45.35 54.85,45.27L54.85,45.27C54.79,45.24 54.75,45.19 54.74,45.12C54.73,45.05 54.76,44.99 54.81,44.94L56.16,43.7C56.9,43.02 58.43,41.35 59.04,40.56L60.09,39.18C60.6,38.51 61.53,36.98 61.89,36.22L62.57,34.77C62.89,34.09 63.45,32.52 63.64,31.78L63.97,30.46C64.13,29.82 64.33,28.42 64.35,27.77L64.48,24.05C64.52,22.96 64.36,20.63 64.17,19.55L63.97,18.44C63.88,17.92 63.57,16.76 63.39,16.26L63.06,15.35C62.9,14.93 62.47,13.98 62.26,13.59L60.69,10.73C60.27,9.98 59.23,8.51 58.66,7.87L58.07,7.22C57.79,6.91 57.11,6.27 56.79,6.01L55.16,4.71C54.37,4.07 52.58,2.96 51.66,2.53L50.37,1.92C49.75,1.63 48.35,1.13 47.69,0.97L44.89,0.27C44.19,0.09 43.46,0 42.73,0L41.64,0C40.68,0 38.6,0.21 37.66,0.39L36.68,0.59C36.23,0.68 35.18,0.97 34.75,1.13L33.78,1.48C33.33,1.65 32.32,2.11 31.9,2.34L30.26,3.27C29.44,3.73 27.91,4.86 27.23,5.5L0,0C0,0 27.23,5.5 27.23,5.5Z"/></symbol>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker>
+  </defs>
+</svg>
+<div id="deck">
+
+<!-- 1 · Portada -->
+<section class="slide cover nohdr">
+  <img class="bg" src="img/fondo.png" alt="">
+  <div class="hdr"><img src="img/logo_blanco.png" alt=""><div class="l1" style="color:#fff">CEIA - FACULTAD DE INGENIERÍA</div><div class="l2" style="color:#fff">Universidad de Buenos Aires</div><div class="r1" style="color:#fff">PROFESOR</div><div class="r2" style="color:#fff">Dr. Ing. Facundo Adrián Lucianna</div></div>
+  <h1>OPERACIONES DE<br>APRENDIZAJE<br>AUTOMÁTICO I</h1>
+  <h3>MLOPS: DEFINICIÓN Y NIVELES DE MADUREZ</h3>
+</section>
+
+<!-- 2 · Agenda -->
+<section class="slide" data-tr="circle">
+  <div class="cnt" style="top:264px">
+    <h2>¿De qué trata este video?</h2>
+    <ul class="b" style="font-size:49px;line-height:69px">
+      <li class="f" style="margin:34px 0"><b>Qué es MLOps:</b> la definición, y qué tiene un sistema de ML que no alcanzaba con lo que ya existía.</li>
+      <li class="f" style="margin:34px 0"><b>Los tres niveles de madurez:</b> 0, 1 y 2, con sus características y ventajas.</li>
+      <li class="f" style="margin:34px 0"><b>Dónde se para cada equipo:</b> cómo se decide, y en cuál nos paramos nosotros.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 3 · Hook -->
+<section class="slide">
+  <div class="cnt" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;bottom:120px">
+    <p style="font-size:49px;max-width:1500px">Si mañana les piden reentrenar el modelo con los datos de este mes y dejarlo funcionando…</p>
+    <p class="big" style="margin-top:50px">¿Cuánto tardarían?</p>
+  </div>
+</section>
+
+<!-- 4 · La respuesta no habla del modelo -->
+<section class="slide">
+  <div class="cnt">
+    <h2>Puede ser…</h2>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:20px">
+      <div class="card f" style="background:var(--green);height:250px;display:flex;align-items:center;justify-content:center;font:48px/1.2 'Agrandir Bold'">“Una tarde”</div>
+      <div class="card f" style="background:var(--yellow);height:250px;display:flex;align-items:center;justify-content:center;font:48px/1.2 'Agrandir Bold'">“Dos semanas”</div>
+      <div class="card f" style="background:var(--coral);color:#fff;height:250px;display:flex;align-items:center;justify-content:center;font:40px/1.25 'Agrandir Bold'">“No sabría por dónde empezar”</div>
+    </div>
+    <p class="qt f" style="margin-top:110px">Esa respuesta no dice nada sobre la calidad del modelo.<br>Dice todo sobre la calidad del <b>proceso</b>.</p>
+  </div>
+</section>
+
+<!-- 5 · Sección -->
+<section class="slide dark sec"><h1>Qué es MLOps y por qué hizo falta</h1></section>
+
+<!-- 6 · Definición -->
+<section class="slide">
+  <div class="cnt">
+    <h2>MLOps</h2>
+    <p style="font-size:52px;line-height:1.4;text-align:center;margin:20px 40px 0">Una cultura y una práctica de ingeniería que busca <b>unificar el desarrollo de los sistemas de aprendizaje automático con su operación.</b></p>
+    <p style="text-align:center;margin-top:90px;font-size:38px">Con automatización y monitoreo en <b>todos</b> los pasos:</p>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:26px;margin-top:30px">
+      <div class="box" style="background:var(--purple);height:110px;font-size:30px">Integración</div>
+      <div class="box" style="background:var(--purple);height:110px;font-size:30px">Pruebas</div>
+      <div class="box" style="background:var(--purple);height:110px;font-size:30px">Publicación</div>
+      <div class="box" style="background:var(--purple);height:110px;font-size:30px">Despliegue</div>
+      <div class="box" style="background:var(--purple);height:110px;font-size:30px">Infraestructura</div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · Tres mundos (Venn) -->
+<section class="slide">
+  <div class="cnt"><h2>MLOps vive entre tres mundos</h2></div>
+  <svg class="abs" style="left:0;top:50px" width="1920" height="1080" font-family="Agrandir">
+    <g style="mix-blend-mode:multiply">
+      <circle class="f" cx="820" cy="530" r="255" fill="var(--purple)" fill-opacity=".55"/>
+      <circle class="f" cx="1100" cy="530" r="255" fill="var(--cyan)" fill-opacity=".6"/>
+      <circle class="f" data-f="3" cx="960" cy="770" r="255" fill="var(--orange)" fill-opacity=".55"/>
+    </g>
+    <g class="f" data-f="1" text-anchor="middle">
+      <text x="730" y="470" font-family="Agrandir Bold" font-size="34">Aprendizaje</text>
+      <text x="730" y="512" font-family="Agrandir Bold" font-size="34">automático</text>
+      <text x="730" y="556" font-size="26">aporta los modelos</text>
+    </g>
+    <g class="f" data-f="2" text-anchor="middle">
+      <text x="1190" y="470" font-family="Agrandir Bold" font-size="34">Ingeniería</text>
+      <text x="1190" y="512" font-family="Agrandir Bold" font-size="34">de software</text>
+      <text x="1190" y="556" font-size="26">aporta las prácticas</text>
+      <text x="1190" y="588" font-size="26">de construcción</text>
+    </g>
+    <g class="f" data-f="3" text-anchor="middle">
+      <text x="960" y="880" font-family="Agrandir Bold" font-size="34">Operaciones</text>
+      <text x="960" y="920" font-size="26">mantiene el sistema en pie</text>
+      <text x="960" y="665" font-family="Agrandir Heavy" font-size="44">MLOps</text>
+    </g>
+  </svg>
+</section>
+
+<!-- 8 · De DevOps a MLOps -->
+<section class="slide">
+  <div class="cnt" style="right:900px">
+    <h2>Viene de DevOps</h2>
+    <p class="sm" style="font-size:38px">DevOps resolvió el <b>muro</b> entre quienes escribían el código y quienes lo ponían a funcionar.</p>
+    <div class="f" style="margin-top:34px;font-size:38px">
+      <p>Automatizando construcción, pruebas y despliegue se logró:</p>
+      <ul class="b"><li>Ciclos de desarrollo más cortos</li><li>Desplegar más seguido</li><li>Publicaciones confiables</li></ul>
+      <p class="qt" style="text-align:left;margin-top:34px"><b>MLOps hereda todo eso.</b></p>
+    </div>
+  </div>
+  <img src="img/devops_muro.png" alt="" class="abs" style="left:1080px;top:236px;width:703px;height:700px;object-fit:contain">
+</section>
+
+<!-- 9 · Transición: cinco diferencias -->
+<section class="slide">
+  <div class="cnt" style="display:flex;flex-direction:column;align-items:center;justify-content:center;bottom:140px">
+    <p style="font-size:44px">Pero un sistema de ML es distinto…</p>
+    <p class="big" style="font-size:96px;margin-top:30px">Cinco cosas que lo hacen distinto</p>
+    <div style="display:flex;gap:30px;margin-top:70px">
+      <div class="box" style="width:120px;height:120px;font:56px 'Agrandir Heavy'">1</div><div class="box" style="width:120px;height:120px;font:56px 'Agrandir Heavy'">2</div><div class="box" style="width:120px;height:120px;font:56px 'Agrandir Heavy'">3</div><div class="box" style="width:120px;height:120px;font:56px 'Agrandir Heavy'">4</div><div class="box" style="width:120px;height:120px;font:56px 'Agrandir Heavy'">5</div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 · Diferencia 1: el equipo -->
+<section class="slide" data-dif="1">
+  <div class="cnt" style="right:860px">
+    <h2><span class="n">1.</span> El equipo</h2>
+    <p style="font-size:40px">Trabajan perfiles centrados en la <b>experimentación</b>, que no necesariamente tienen experiencia construyendo software de producción.</p>
+    <p class="note" style="margin-top:44px">No es una crítica: es consecuencia de cómo se forma cada rol, y explica buena parte de las fricciones que aparecen después.</p>
+  </div>
+  <div class="abs" style="left:1160px;top:300px;width:620px;display:grid;grid-template-columns:1fr 1fr;gap:50px 40px;text-align:center;font:30px 'Agrandir Bold'">
+    <div style="opacity:.25"><svg width="170" height="166" fill="var(--teal)"><use href="#persona"/></svg><div style="color:var(--teal)">Data Engineer</div></div>
+    <div><svg width="170" height="166" fill="var(--coral)"><use href="#persona"/></svg><div style="color:var(--coral)">Data Scientist</div></div>
+    <div style="opacity:.25"><svg width="170" height="166" fill="var(--green)"><use href="#persona"/></svg><div style="color:var(--green)">Data Analyst</div></div>
+    <div style="opacity:.25"><svg width="170" height="166" fill="var(--pink)"><use href="#persona"/></svg><div style="color:var(--pink)">ML Engineer</div></div>
+  </div>
+</section>
+
+<!-- 11 · Diferencia 2: el desarrollo -->
+<section class="slide" data-dif="2">
+  <div class="cnt" style="right:960px">
+    <h2><span class="n">2.</span> El desarrollo es experimental por naturaleza</h2>
+    <p style="font-size:38px">Se prueban features distintas, algoritmos distintos, configuraciones distintas.</p>
+    <p class="note" style="margin-top:44px">El desafío no es probar mucho —eso es lo fácil— sino <b>saber después qué funcionó y poder reproducirlo.</b></p>
+  </div>
+  <svg class="abs" style="left:0;top:40px" width="1920" height="1080" font-family="Agrandir">
+    <g stroke="var(--gray)" stroke-width="5" fill="none">
+      <path d="M1040,620 C1200,620 1250,300 1520,300"/><path d="M1040,620 C1200,620 1250,410 1520,410"/>
+      <path d="M1040,620 C1200,620 1250,520 1520,520"/><path d="M1040,620 C1200,620 1250,730 1520,730"/>
+      <path d="M1040,620 C1200,620 1250,840 1520,840"/><path d="M1040,620 C1200,620 1250,950 1520,950"/>
+      <path d="M1040,620 L1520,630" stroke="var(--green)" stroke-width="8"/>
+    </g>
+    <circle cx="1040" cy="620" r="22" fill="#000"/>
+    <text x="1040" y="690" text-anchor="middle" font-size="26" font-family="Agrandir Bold">notebook</text>
+    <g fill="var(--gray)"><circle cx="1520" cy="300" r="18"/><circle cx="1520" cy="410" r="18"/><circle cx="1520" cy="520" r="18"/><circle cx="1520" cy="730" r="18"/><circle cx="1520" cy="840" r="18"/><circle cx="1520" cy="950" r="18"/></g>
+    <circle cx="1520" cy="630" r="24" fill="var(--green)"/>
+    <g font-size="26" fill="var(--gray)"><text x="1556" y="309">exp 1 · 0.81</text><text x="1556" y="419">exp 2 · 0.79</text><text x="1556" y="529">exp 3 · 0.84</text><text x="1556" y="739">exp 5 · 0.83</text><text x="1556" y="849">exp 6 · 0.80</text><text x="1556" y="959">exp 7 · 0.78</text></g>
+    <text x="1556" y="626" font-size="30" font-family="Agrandir Bold" fill="#000">exp 4 · 0.87</text>
+    <text x="1556" y="664" font-size="24" font-family="Agrandir Italics" fill="var(--red)">¿con qué datos? ¿qué parámetros?</text>
+  </svg>
+</section>
+
+<!-- 12 · Diferencia 3: las pruebas -->
+<section class="slide" data-dif="3">
+  <div class="cnt" style="right:960px">
+    <h2><span class="n">3.</span> Las pruebas son más que pruebas de código</h2>
+    <p style="font-size:38px">Además de los tests de siempre, hace falta:</p>
+    <ul class="b" style="font-size:38px;margin-top:16px">
+      <li class="f" data-f="1"><b>Validar los datos</b></li>
+      <li class="f" data-f="2"><b>Evaluar la calidad</b> del modelo entrenado</li>
+      <li class="f" data-f="3"><b>Validar el modelo</b> antes de dejarlo pasar a producción</li>
+    </ul>
+  </div>
+  <div class="abs" style="left:1080px;top:300px;width:703px;height:660px;display:flex;flex-direction:column-reverse;gap:18px">
+    <div class="box" style="height:140px;background:var(--gray);font-size:32px">Tests de código<br>(los de siempre)</div>
+    <div class="box f" data-f="1" style="height:140px;background:var(--teal);font-size:32px">Validación de datos</div>
+    <div class="box f" data-f="2" style="height:140px;background:var(--purple);font-size:32px">Evaluación del modelo</div>
+    <div class="box f" data-f="3" style="height:140px;background:var(--orange);font-size:32px">Validación antes de producción</div>
+  </div>
+</section>
+
+<!-- 13 · Diferencia 4: el despliegue -->
+<section class="slide" data-dif="4">
+  <div class="cnt">
+    <h2><span class="n">4.</span> El despliegue no es subir un artefacto</h2>
+    <p style="font-size:40px">No se despliega un modelo: se despliega <b>un pipeline de varios pasos que reentrena y publica el modelo automáticamente.</b></p>
+  </div>
+  <div class="abs" style="left:137px;top:520px;width:760px;height:440px;background:#f3f3f3;padding:34px">
+    <p style="font:32px 'Agrandir Bold';color:var(--gray)">SOFTWARE CONVENCIONAL</p>
+    <img src="img/modelo.png" alt="" class="abs" style="left:90px;top:150px;width:150px">
+    <svg class="abs" style="left:280px;top:215px" width="180" height="40"><path d="M0,20H165" stroke="#000" stroke-width="6" marker-end="url(#ah)"/></svg>
+    <img src="img/servidor.png" alt="" class="abs" style="left:500px;top:130px;width:190px;height:190px;object-fit:contain">
+    <p class="abs" style="left:34px;right:34px;bottom:30px;text-align:center;font:30px 'Agrandir Italics'">copiar un archivo a un servidor</p>
+  </div>
+  <div class="abs" style="left:1023px;top:520px;width:760px;height:440px;background:#faf0fd;padding:34px">
+    <p style="font:32px 'Agrandir Bold';color:var(--purple)">SISTEMA DE ML</p>
+    <div class="abs" style="left:34px;right:34px;top:150px;display:flex;justify-content:space-between;align-items:center">
+      <div class="box" style="background:var(--purple);width:118px;height:100px;font-size:19px">Ingesta</div>
+      <div class="box" style="background:var(--purple);width:118px;height:100px;font-size:19px">Validación</div>
+      <div class="box" style="background:var(--purple);width:118px;height:100px;font-size:19px">Entrena-miento</div>
+      <div class="box" style="background:var(--purple);width:118px;height:100px;font-size:19px">Evaluación</div>
+      <div class="box" style="background:var(--purple);width:118px;height:100px;font-size:19px">Publicación</div>
+    </div>
+    <svg class="abs" style="left:34px;top:250px" width="692" height="90" font-family="Agrandir Italics">
+      <path d="M633,0V45H59V8" fill="none" stroke="var(--orange)" stroke-width="5" marker-end="url(#ah)"/>
+    </svg>
+    <p class="abs" style="left:34px;right:34px;bottom:30px;text-align:center;font:30px 'Agrandir Italics'">reentrena y publica solo, una y otra vez</p>
+  </div>
+</section>
+
+<!-- 14 · Diferencia 5: la degradación -->
+<section class="slide" data-dif="5">
+  <div class="cnt">
+    <h2><span class="n">5.</span> Los modelos se degradan de más formas que el software convencional</h2>
+    <p class="f" style="font-size:36px">Un servicio que nadie toca hace <b>exactamente lo mismo</b> el año que viene.</p>
+    <p class="f" style="font-size:36px"><b class="warn">Un modelo que nadie toca funciona peor</b> — sin que nadie cambie una línea, porque el mundo del que aprendió cambió.</p>
+  </div>
+  <svg class="abs" style="left:0;top:0" width="1920" height="1080" font-family="Agrandir">
+    <path d="M200,560V940H1700" fill="none" stroke="#000" stroke-width="4" marker-end="url(#ah)"/>
+    <text x="1716" y="950" font-size="26">tiempo</text>
+    <text x="180" y="750" text-anchor="middle" font-size="26" transform="rotate(-90 180 750)">desempeño</text>
+    <g class="f" data-f="1"><path d="M210,630H1640" stroke="var(--gray)" stroke-width="8"/><text x="1650" y="612" font-size="28" font-family="Agrandir Bold" fill="var(--gray)" text-anchor="end">software</text></g>
+    <g class="f" data-f="2"><path d="M210,630C700,635 900,680 1200,770S1550,880 1640,900" fill="none" stroke="var(--red)" stroke-width="8"/><text x="1180" y="840" font-size="28" font-family="Agrandir Bold" fill="var(--red)" text-anchor="end">modelo de ML</text></g>
+  </svg>
+  <p class="qt f abs" data-f="2" style="left:137px;right:137px;top:1000px;font-size:30px">Por eso hay que monitorear <b>las estadísticas de los datos</b>, no solo si el servicio responde.</p>
+</section>
+
+<!-- 15 · CI, CD y CT -->
+<section class="slide">
+  <div class="cnt">
+    <h2>Las tres piezas</h2>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:40px">
+      <div class="card f" style="background:var(--light);height:470px"><p style="font:120px/1.1 'Agrandir Heavy';color:var(--teal)">CI</p><b>Integración continua</b>Probar y validar el código, los componentes, <b style="display:inline">los datos, los esquemas y los modelos</b></div>
+      <div class="card f" style="background:var(--light);height:470px"><p style="font:120px/1.1 'Agrandir Heavy';color:var(--purple)">CD</p><b>Entrega continua</b>Desplegar <b style="display:inline">el sistema de ML completo</b>: el pipeline, no un paquete suelto</div>
+      <div class="card f" style="background:var(--orange);color:#fff;height:470px;outline:8px solid var(--orange);outline-offset:8px"><p style="font:120px/1.1 'Agrandir Heavy'">CT</p><b>Entrenamiento continuo</b>Volver a entrenar y publicar el modelo automáticamente</div>
+    </div>
+    <p class="qt f" data-f="3" style="margin-top:56px;font-size:40px"><b>CT es una propiedad nueva, exclusiva de los sistemas de ML.</b><br>No tiene equivalente en el software tradicional.</p>
+  </div>
+</section>
+
+<!-- 16 · Sección -->
+<section class="slide dark sec"><h1>Los tres niveles de madurez</h1></section>
+
+<!-- 17 · Vista general (escalones) -->
+<section class="slide">
+  <div class="cnt"><h2>Tres niveles, según cuánta automatización hay implementada</h2></div>
+  <div class="steps abs" style="left:137px;top:400px;width:1646px;height:600px" data-mark=""></div>
+</section>
+
+<!-- 18 · Nivel 0 -->
+<section class="slide">
+  <div class="cnt" style="top:220px"><h2>Nivel 0 — Proceso manual</h2></div>
+  <div class="lvl" data-level="0" style="top:350px"></div>
+  <div class="abs cols" style="left:137px;right:137px;top:610px;font-size:30px;line-height:1.3">
+    <ul class="b">
+      <li class="f">Proceso <b>manual, guiado por scripts e interactivo</b></li>
+      <li class="f">Código <b>monolítico</b>: uno o pocos notebooks. El objetivo es <b>el modelo y sus métricas</b>, no un pipeline</li>
+      <li class="f"><b>Desconexión</b> entre quien entrena y quien despliega</li>
+      <li class="f">Publicaciones <b>poco frecuentes</b></li>
+    </ul>
+    <ul class="b">
+      <li class="f"><b>No hay CI</b> — se asume que el modelo casi no cambia</li>
+      <li class="f"><b>No hay CD</b> — se despliega el servicio de predicción, no el sistema completo</li>
+      <li class="f"><b>No hay monitoreo activo</b></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 19 · Cuándo el nivel 0 está bien -->
+<section class="slide">
+  <div class="cnt"><h2>El nivel 0 no está mal por definición</h2></div>
+  <div class="abs" style="left:137px;top:340px;width:790px;height:620px;border:6px solid var(--green);padding:40px;text-align:center">
+    <img src="img/poc.png" alt="" class="abs" style="left:295px;top:40px;width:190px;height:190px;object-fit:contain">
+    <p style="margin-top:220px;font:40px 'Agrandir Bold';color:#2e9a10">PRUEBA DE CONCEPTO</p>
+    <p style="font-size:32px;margin-top:16px">Proyecto personal, o validar rápido si una idea sirve.</p>
+    <p style="font-size:32px;margin-top:16px"><b>Es exactamente lo que corresponde:</b> lo más rápido y lo más barato.</p>
+  </div>
+  <div class="abs f" style="left:993px;top:340px;width:790px;height:620px;border:6px solid var(--red);padding:40px;text-align:center">
+    <img src="img/produccion.png" alt="" class="abs" style="left:295px;top:40px;width:190px;height:190px;object-fit:contain">
+    <p style="margin-top:220px;font:40px 'Agrandir Bold';color:var(--red)">PRODUCCIÓN</p>
+    <p style="font-size:32px;margin-top:16px">El problema aparece cuando ese mismo proceso <b>sostiene algo de lo que el negocio depende todos los días.</b></p>
+  </div>
+</section>
+
+<!-- 20 · El síntoma del nivel 0 -->
+<section class="slide">
+  <div class="cnt">
+    <h2>El modelo no se adapta</h2>
+    <p style="font-size:36px">No se adapta a los cambios del entorno, ni a los cambios en los datos que describen ese entorno.</p>
+    <p style="font-size:36px"><b>Se degrada. Y nadie se entera hasta que alguien se queja.</b></p>
+  </div>
+  <svg class="abs" style="left:0;top:0" width="1920" height="1080" font-family="Agrandir">
+    <path d="M200,500V960H1700" fill="none" stroke="#000" stroke-width="4" marker-end="url(#ah)"/>
+    <text x="1700" y="1002" text-anchor="end" font-size="26">tiempo</text>
+    <text x="180" y="730" text-anchor="middle" font-size="26" transform="rotate(-90 180 730)">métrica</text>
+    <path d="M210,560C600,565 900,620 1150,700S1420,830 1480,880" fill="none" stroke="var(--red)" stroke-width="8"/>
+    <circle cx="1480" cy="880" r="14" fill="var(--red)"/>
+    <text x="640" y="545" font-size="26" font-family="Agrandir Italics" fill="var(--gray)">nadie mira…</text>
+    <text x="1060" y="650" font-size="26" font-family="Agrandir Italics" fill="var(--gray)">…nadie mira…</text>
+    <g transform="translate(1250,730)">
+      <path d="M0,0H420V100H90L60,130V100H0Z" fill="var(--red)"/>
+      <text x="210" y="62" text-anchor="middle" font-size="30" font-family="Agrandir Bold" fill="#fff">“¡Esto anda mal!”</text>
+    </g>
+  </svg>
+</section>
+
+<!-- 21 · Nivel 1 -->
+<section class="slide">
+  <div class="cnt">
+    <h2>Nivel 1 — Automatización del pipeline de ML</h2>
+    <p style="font-size:40px">El objetivo es lograr el <b>entrenamiento continuo</b>, automatizando el pipeline.</p>
+    <p style="margin-top:110px;text-align:center;font:30px 'Agrandir Bold';color:var(--gray)">EL CAMBIO DE MENTALIDAD MÁS IMPORTANTE DE LA MATERIA</p>
+    <p class="big" style="font-size:72px;line-height:1.3;margin-top:30px">Lo que se entrega deja de ser<br><span style="color:var(--gray);text-decoration:line-through;text-decoration-thickness:8px">un modelo</span><br>y pasa a ser <span style="color:var(--purple)">un pipeline</span></p>
+  </div>
+</section>
+
+<!-- 22 · Nivel 1: características -->
+<section class="slide">
+  <div class="cnt" style="top:220px"><h2>Qué caracteriza al nivel 1</h2></div>
+  <div class="lvl" data-level="1" style="top:300px"></div>
+  <div class="abs cols" style="left:137px;right:137px;top:720px;font-size:27px;line-height:1.25">
+    <ul class="b">
+      <li class="f"><b>Experimentación rápida</b>: transiciones automáticas</li>
+      <li class="f"><b>Entrenamiento continuo</b> con datos frescos</li>
+      <li class="f"><b>Simetría</b>: el mismo pipeline en desarrollo y en producción</li>
+      <li class="f"><b>Componentes reutilizables</b> y componibles</li>
+    </ul>
+    <ul class="b">
+      <li class="f"><b>Entrega continua de modelos</b></li>
+      <li class="f">Se despliega <b>el pipeline completo</b>, no un modelo</li>
+      <li class="f">Sale un <b>artefacto de inferencia</b> que ya contiene el preprocesamiento</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 23 · Los componentes nuevos -->
+<section class="slide">
+  <div class="cnt">
+    <h2>Cuatro piezas que en el nivel 0 no existían</h2>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:30px;margin-top:20px">
+      <div class="card f" style="background:#d9f7f8;height:600px;font-size:28px"><img src="img/validacion_datos.png" alt="" style="height:150px;margin-bottom:24px"><b style="font-size:32px">Validación de datos</b>¿Cambió el esquema? ¿Se movieron las propiedades estadísticas?</div>
+      <div class="card f" style="background:#f6e3fb;height:600px;font-size:28px"><img src="img/metricas.png" alt="" style="height:150px;margin-bottom:24px"><b style="font-size:32px">Validación del modelo</b>Comparar contra <b style="display:inline;font-size:28px">el que está en producción</b> y decidir si lo reemplaza</div>
+      <div class="card f" style="background:#fff3d1;height:600px;font-size:28px"><img src="img/feature_store.png" alt="" style="height:150px;margin-bottom:24px"><b style="font-size:32px">Repositorio centralizado de features</b>Una sola definición, para entrenar y para predecir</div>
+      <div class="card f" style="background:#e3f7d9;height:600px;font-size:28px"><img src="img/metadata.png" alt="" style="height:150px;margin-bottom:24px"><b style="font-size:32px">Gestión de metadata</b>Qué versión corrió, cuándo, con qué parámetros, dónde quedaron los artefactos</div>
+    </div>
+  </div>
+</section>
+
+<!-- 24 · Los disparadores -->
+<section class="slide">
+  <div class="cnt"><h2>¿Qué hace que el pipeline arranque?</h2></div>
+  <div class="abs" style="left:137px;top:330px;width:660px;display:flex;flex-direction:column;gap:22px;font-size:28px;line-height:1.2">
+    <div class="box f" data-f="1" style="height:96px;justify-content:flex-start;padding:0 28px;font-size:28px;text-align:left"><span><b>A demanda</b> — alguien lo ejecuta</span></div>
+    <div class="box f" data-f="2" style="height:96px;justify-content:flex-start;padding:0 28px;font-size:28px;text-align:left"><span><b>Por calendario</b> — todos los días, todas las semanas</span></div>
+    <div class="box f" data-f="3" style="height:96px;justify-content:flex-start;padding:0 28px;font-size:28px;text-align:left"><span><b>Por datos nuevos</b> — llega un lote fresco</span></div>
+    <div class="box f" data-f="4" style="height:96px;justify-content:flex-start;padding:0 28px;font-size:28px;text-align:left;background:var(--purple)"><span><b>Por degradación del modelo</b> — cayeron las métricas</span></div>
+    <div class="box f" data-f="5" style="height:96px;justify-content:flex-start;padding:0 28px;font-size:28px;text-align:left;background:var(--purple)"><span><b>Por cambios en la distribución</b> — <em>concept drift</em></span></div>
+  </div>
+  <svg class="abs" style="left:0;top:0" width="1920" height="1080">
+    <g fill="none" stroke-width="5" marker-end="url(#ah)">
+      <path class="f" data-f="1" d="M797,378C1000,378 1000,600 1180,600" stroke="#000"/>
+      <path class="f" data-f="2" d="M797,496C1000,496 1000,600 1180,600" stroke="#000"/>
+      <path class="f" data-f="3" d="M797,614C1000,614 1000,600 1180,600" stroke="#000"/>
+      <path class="f" data-f="4" d="M797,732C1000,732 1000,600 1180,600" stroke="var(--purple)"/>
+      <path class="f" data-f="5" d="M797,850C1000,850 1000,600 1180,600" stroke="var(--purple)"/>
+    </g>
+  </svg>
+  <div class="abs" style="left:1190px;top:430px;width:593px;height:340px;background:var(--light);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px">
+    <img src="img/engranajes.png" alt="" style="height:170px">
+    <p style="font:32px 'Agrandir Bold'">PIPELINE DE ENTRENAMIENTO</p>
+  </div>
+  <p class="qt f abs" data-f="5" style="left:137px;right:137px;top:940px;font-size:32px">El monitoreo deja de ser un informe que alguien mira y <b>pasa a disparar acciones</b>.</p>
+</section>
+
+<!-- 25 · Ventajas del nivel 1 -->
+<section class="slide">
+  <div class="cnt">
+    <h2>Qué se gana al pasar del 0 al 1</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:34px;margin-top:20px">
+      <div class="card f" style="background:var(--lilac);height:300px;display:flex;flex-direction:column;justify-content:center"><b style="font-size:40px">Estandarización</b>el proceso deja de depender de cómo lo hace cada persona</div>
+      <div class="card f" style="background:var(--yellow);height:300px;display:flex;flex-direction:column;justify-content:center"><b style="font-size:40px">Prototipado más rápido</b>los componentes se reutilizan</div>
+      <div class="card f" style="background:var(--cyan);height:300px;display:flex;flex-direction:column;justify-content:center"><b style="font-size:40px">Menos tiempo hasta producción</b></div>
+      <div class="card f" style="background:var(--green);height:300px;display:flex;flex-direction:column;justify-content:center"><b style="font-size:40px">Responder a la degradación</b>antes de que sea un problema del negocio</div>
+    </div>
+  </div>
+</section>
+
+<!-- 26 · Lo que sigue siendo manual -->
+<section class="slide">
+  <div class="cnt">
+    <h2>En el nivel 1 todavía hay algo manual</h2>
+    <p style="font-size:38px">El cambio <b>al pipeline mismo</b>. Si modifican su código, alguien lo tiene que actualizar a mano en producción.</p>
+  </div>
+  <div class="lvl" data-level="1" data-hl="1" style="top:460px"></div>
+  <p class="qt abs" style="left:137px;right:137px;top:960px;font-size:38px"><b>Eso es lo que resuelve el nivel siguiente.</b></p>
+</section>
+
+<!-- 27 · Nivel 2 -->
+<section class="slide">
+  <div class="cnt">
+    <h2>Nivel 2 — Automatización del pipeline de CI/CD</h2>
+    <p style="font-size:36px">Pensado para organizaciones con <b>varios pipelines ya funcionando en producción.</b></p>
+    <p style="font-size:36px">El foco se corre: ya no se trata de construir el pipeline, sino de <b>mejorar sus componentes</b> de forma continua.</p>
+  </div>
+  <div class="lvl" data-level="2" data-stack="2" style="top:500px"></div>
+</section>
+
+<!-- 28 · Las seis etapas -->
+<section class="slide">
+  <div class="cnt"><h2>El ciclo completo del nivel 2</h2></div>
+  <div class="six abs" style="left:137px;top:360px;width:1646px;height:640px"></div>
+</section>
+
+<!-- 29 · Qué se testea -->
+<section class="slide">
+  <div class="cnt">
+    <h2>“Pruebas” acá significa bastante más de lo habitual</h2>
+    <ul class="b" style="font-size:42px;margin-top:30px;line-height:1.35">
+      <li class="f" style="margin:26px 0">La <b>lógica de construcción de features</b></li>
+      <li class="f" style="margin:26px 0">Que <b>los métodos del modelo</b> hagan lo que dicen</li>
+      <li class="f" style="margin:26px 0">Que el <b>entrenamiento converja</b> y no aparezcan valores inválidos</li>
+      <li class="f" style="margin:26px 0">La <b>integración entre componentes</b></li>
+      <li class="f" style="margin:26px 0">Que el <b>servicio de predicción</b> sea compatible y responda con la performance esperada</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 30 · Los niveles no son una medalla -->
+<section class="slide">
+  <div class="cnt" style="display:flex;flex-direction:column;align-items:center;text-align:center">
+    <p class="big" style="font-size:84px;margin-top:40px">El nivel más alto<br>no es “el correcto”</p>
+    <p style="font-size:36px;margin-top:60px">Depende de:</p>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:26px;margin-top:24px;width:100%">
+      <div class="box" style="height:150px;font-size:28px">cuánto cambian<br>los datos</div>
+      <div class="box" style="height:150px;font-size:28px">cada cuánto hay<br>que actualizar</div>
+      <div class="box" style="height:150px;font-size:28px">cuántos modelos<br>se mantienen</div>
+      <div class="box" style="height:150px;font-size:28px">cuánta gente<br>los toca</div>
+    </div>
+    <p class="note warn" style="margin-top:70px;font-size:40px;color:var(--red)">Un nivel 2 montado para un solo modelo que se actualiza una vez por año <b>es plata tirada.</b></p>
+  </div>
+</section>
+
+<!-- 31 · Dónde estamos -->
+<section class="slide">
+  <div class="cnt" style="right:137px">
+    <h2>Hoy están en nivel 0</h2>
+    <p style="font-size:34px">Y está perfecto: hasta ahora el objetivo era aprender a modelar, y para eso el nivel 0 es el adecuado.</p>
+    <p class="f" style="font-size:34px;margin-top:10px"><b>Esta materia los lleva a un nivel 1 sólido</b>, con algunas piezas del nivel 2 —integración continua desde temprano— porque conviene tenerlas desde el principio.</p>
+  </div>
+  <div class="steps abs" style="left:137px;top:600px;width:1646px;height:400px" data-mark="1"></div>
+</section>
+
+<!-- 32 · Cuatro preguntas de diagnóstico -->
+<section class="slide">
+  <div class="cnt">
+    <h2>Para saber en qué nivel está un equipo, no miren las herramientas. Pregunten:</h2>
+    <ol class="n" style="font-size:44px;margin-top:40px;line-height:1.3">
+      <li class="f" style="margin:40px 0"><b>¿Cuánto tardan en reentrenar el modelo con datos nuevos?</b></li>
+      <li class="f" style="margin:40px 0"><b>¿Alguien sabe con certeza qué versión está corriendo, y con qué datos se entrenó?</b></li>
+      <li class="f" style="margin:40px 0"><b>Si la persona que lo entrenó se va mañana, ¿alguien más puede reproducirlo?</b></li>
+      <li class="f" style="margin:40px 0"><b>Cuando el modelo empieza a fallar, ¿se enteran ustedes o el cliente?</b></li>
+    </ol>
+  </div>
+</section>
+
+<!-- 33 · Ideas clave -->
+<section class="slide">
+  <div class="cnt" style="top:200px">
+    <h2>Ideas clave de este video</h2>
+    <ul class="b" style="font-size:36px;line-height:1.35">
+      <li class="f"><b>MLOps</b> unifica el desarrollo de los sistemas de ML con su operación, mediante automatización y monitoreo en todos los pasos.</li>
+      <li class="f"><b>No alcanzaba con DevOps:</b> desarrollo experimental, pruebas sobre datos y modelo, se despliega un pipeline, y el sistema se degrada solo. De ahí el <b>CT</b>.</li>
+      <li class="f"><b>Nivel 0:</b> manual. Correcto para pruebas de concepto, riesgoso para producción.</li>
+      <li class="f"><b>Nivel 1:</b> el entregable pasa a ser <b>un pipeline automatizado</b>. El salto que da más valor por unidad de esfuerzo.</li>
+      <li class="f"><b>Nivel 2:</b> CI/CD del propio pipeline. El nivel más alto no siempre es el correcto.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 34 · Despedida -->
+<section class="slide thanks nohdr">
+  <img class="bg" src="img/fondo.png" alt="">
+  <h1>MUCHAS<br>GRACIAS</h1>
+  <div class="hdr foot"><img src="img/logo_blanco.png" alt=""><div class="l1" style="color:#fff">CEIA - FIUBA</div><div class="l2" style="color:#fff">Universidad de Buenos Aires</div><div class="r1" style="color:#fff">PROFESOR</div><div class="r2" style="color:#fff">Dr. Ing. Facundo Adrián Lucianna</div></div>
+</section>
+
+</div>
+<div id="hud"></div>
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const C = n => getComputedStyle(document.documentElement).getPropertyValue('--' + n).trim();
+  const h = (tag, attrs = {}, html = '') => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    el.innerHTML = html;
+    return el;
+  };
+  const s = (tag, attrs = {}) => {
+    const el = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    return el;
+  };
+
+  // ── Cabecera de cada diapositiva ─────────────────────────────────────────
+  document.querySelectorAll('.slide:not(.nohdr)').forEach(sl => {
+    const dark = sl.classList.contains('dark');
+    sl.prepend(h('div', {class: 'hdr'},
+      `<img src="img/${dark ? 'logo_blanco' : 'logo_negro'}.png" alt="">` +
+      '<div class="l1">CEIA - FIUBA</div><div class="l2">Universidad de Buenos Aires</div>' +
+      '<div class="r1">PROFESOR</div><div class="r2">Dr. Ing. Facundo Adrián Lucianna</div>'));
+  });
+
+  // ── Indicador 1–5 en las diapositivas de las cinco diferencias ───────────
+  document.querySelectorAll('[data-dif]').forEach(sl => {
+    const k = +sl.dataset.dif, bar = h('div', {class: 'abs', style: 'right:137px;top:236px;display:flex;gap:10px'});
+    for (let i = 1; i <= 5; i++)
+      bar.append(h('div', {class: 'box', style: `width:54px;height:54px;font:26px 'Agrandir Heavy';background:${i === k ? C('purple') : C('light')}`}, i));
+    sl.append(bar);
+  });
+
+  // ── Diagrama base de niveles: el mismo para 0, 1 y 2 ─────────────────────
+  // Nivel 0: todo gris, una mano en cada transición, sin monitoreo ni ciclo.
+  // Nivel 1: pipeline automatizado + ciclo de disparadores; queda una sola mano, en el despliegue del pipeline.
+  // Nivel 2: esa mano se reemplaza por CI/CD.
+  const STAGES = ['Ingesta de datos', 'Preparación de datos', 'Entrenamiento', 'Evaluación',
+                  'Registro del modelo', 'Despliegue', 'Servicio de predicción', 'Monitoreo'];
+  const arrow = (svg, d, color = '#000', w = 5, extra = {}) =>
+    svg.append(s('path', {d, fill: 'none', stroke: color, 'stroke-width': w, 'marker-end': 'url(#ah)', ...extra}));
+  const manual = (parent, cx, cy, pulse) =>
+    parent.append(h('span', {class: 'man' + (pulse ? ' pulse' : ''), style: `left:${cx - 28}px;top:${cy - 28}px`}));
+
+  document.querySelectorAll('.lvl').forEach(el => {
+    const L = +el.dataset.level, W = 1646, bw = 170, bh = 104, gap = (W - 8 * bw) / 7;
+    const y = L === 0 ? 70 : 190, H = y + bh + (L === 0 ? 20 : 120);
+    const x = i => i * (bw + gap);
+    el.style.height = H + 'px';
+    const svg = s('svg', {width: W, height: H});
+    el.append(svg);
+
+    // Contenedor del pipeline (nivel ≥ 1), con copias detrás si hay varios pipelines
+    const px0 = x(0) - 14, px1 = x(4) + bw + 14, py0 = y - 52, py1 = y + bh + 14;
+    if (L >= 1) {
+      for (let k = +(el.dataset.stack || 0); k > 0; k--)
+        svg.append(s('rect', {x: px0 + 18 * k, y: py0 - 18 * k, width: px1 - px0, height: py1 - py0, rx: 14,
+          fill: '#fff', stroke: C('purple'), 'stroke-width': 3, 'stroke-dasharray': '10 8', opacity: .55}));
+      svg.append(s('rect', {x: px0, y: py0, width: px1 - px0, height: py1 - py0, rx: 14,
+        fill: '#fff', stroke: C('purple'), 'stroke-width': 4, 'stroke-dasharray': '12 8'}));
+      el.append(h('div', {class: 'tag', style: `left:${px0 + 18}px;top:${py0 + 12}px;color:${C('purple')}`}, 'PIPELINE AUTOMATIZADO'));
+      if (el.dataset.stack)
+        el.append(h('div', {class: 'tag', style: `left:${px0 + 18 * el.dataset.stack}px;top:${py0 - 18 * el.dataset.stack - 34}px;color:${C('purple')}`}, '× VARIOS PIPELINES'));
+    }
+
+    // Etapas
+    STAGES.forEach((t, i) => {
+      let bg = C('gray'), cls = 'box';
+      if (L >= 1) bg = i <= 4 ? C('purple') : i === 7 ? C('green') : C('teal');
+      if (L === 0 && i === 7) cls += ' ghost';
+      el.append(h('div', {class: cls, style: `left:${x(i)}px;top:${y}px;width:${bw}px;height:${bh}px;` + (cls === 'box' ? `background:${bg}` : '')},
+        L === 0 && i === 7 ? 'Sin<br>monitoreo' : t));
+      if (i < 7) {
+        const ax = x(i) + bw, bx = x(i + 1) - 2;
+        if (!(L === 0 && i === 6)) arrow(svg, `M${ax},${y + bh / 2}H${bx}`, '#000', 4);
+        if (L === 0 && i < 6) manual(el, (ax + bx) / 2, y - 36);
+      }
+    });
+
+    if (L >= 1) {
+      // Ciclo de disparadores: del monitoreo de vuelta al pipeline
+      const yb = py1 + 60, mx = x(7) + bw / 2, px = (px0 + px1) / 2;
+      arrow(svg, `M${mx},${y + bh}V${yb}H${px}V${py1 + 4}`, C('orange'), 5);
+      el.append(h('div', {class: 'tag', style: `left:${px + 24}px;top:${yb - 34}px;color:${C('orange')}`}, 'DISPARADORES'));
+
+      // Código del pipeline → despliegue del pipeline (manual en 1, CI/CD en 2)
+      const ry = 0, rh = 74;
+      const repo = h('div', {class: 'box', style: `left:${x(5)}px;top:${ry}px;width:${bw * 1.5}px;height:${rh}px;background:#000`}, 'Código del pipeline');
+      el.append(repo);
+      const cx = x(5) + bw * 1.5 + 70, cw = 250;
+      arrow(svg, `M${x(5) + bw * 1.5},${ry + rh / 2}H${cx - 4}`, '#000', 4);
+      if (L === 1) {
+        el.append(h('div', {class: 'box ghost', style: `left:${cx}px;top:${ry}px;width:${cw}px;height:${rh}px;padding-left:70px;font-size:22px;color:${C('red')};border-color:${C('red')}`}, 'despliegue a mano'));
+        manual(el, cx + 36, ry + rh / 2, el.dataset.hl);
+      } else {
+        el.append(h('div', {class: 'box', style: `left:${cx}px;top:${ry}px;width:${cw}px;height:${rh}px;background:${C('cyan')};color:#000;font-family:'Agrandir Bold'`}, 'CI/CD del pipeline'));
+      }
+      arrow(svg, `M${cx + cw / 2},${ry + rh}V${py0 + rh / 2 - 10}H${px1 + 6}`, L === 1 ? C('red') : C('teal'), 4, L === 1 ? {'stroke-dasharray': '10 7'} : {});
+    }
+  });
+
+  // ── Escalones de los tres niveles ────────────────────────────────────────
+  document.querySelectorAll('.steps').forEach(el => {
+    const H = el.offsetHeight || parseInt(el.style.height), W = 1646, w = (W - 2 * 40) / 3, mark = el.dataset.mark;
+    const data = [['NIVEL 0', 'Proceso manual', C('gray')], ['NIVEL 1', 'Pipeline de ML automatizado', C('purple')], ['NIVEL 2', 'CI/CD del propio pipeline', C('teal')]];
+    data.forEach(([t, d, bg], i) => {
+      const hh = H * (0.38 + 0.31 * i);
+      el.append(h('div', {class: 'abs', style: `left:${i * (w + 40)}px;top:${H - hh}px;width:${w}px;height:${hh}px;background:${bg};color:#fff;padding:26px 30px`},
+        `<p style="font:${mark ? 46 : 60}px/1.1 'Agrandir Heavy'">${t}</p><p style="font:${mark ? 26 : 32}px/1.25 'Agrandir Medium';margin-top:8px">${d}</p>`));
+    });
+    if (mark) {
+      const h0 = H * 0.38, h1 = H * 0.69;
+      el.append(h('div', {class: 'abs box', style: `left:30px;top:${H - h0 - 80}px;height:60px;padding:0 22px;background:#000;font-family:'Agrandir Bold'`}, 'USTEDES HOY'));
+      el.append(h('div', {class: 'abs box f', 'data-f': 1, style: `left:${w + 70}px;top:${H - h1 - 80}px;height:60px;padding:0 22px;background:${C('purple')};font-family:'Agrandir Bold'`}, 'HACIA ACÁ VAMOS'));
+      el.append(h('div', {class: 'abs box f', 'data-f': 1, style: `left:${2 * (w + 40) + 30}px;top:150px;height:56px;padding:0 20px;background:#fff;color:#000;font-family:'Agrandir Bold'`}, '+ CI desde temprano'));
+      const svg = s('svg', {class: 'f', 'data-f': 1, width: W, height: H, style: 'position:absolute;left:0;top:0;overflow:visible'});
+      arrow(svg, `M${w * 0.75},${H - h0 - 90}C${w * 0.8},${H - h1 - 100} ${w * 0.9},${H - h1 - 50} ${w + 60},${H - h1 - 50}`, C('purple'), 6);
+      el.append(svg);
+    }
+  });
+
+  // ── Las seis etapas del nivel 2, con sus dos ciclos ──────────────────────
+  document.querySelectorAll('.six').forEach(el => {
+    const W = 1646, bw = 240, gap = (W - 6 * bw) / 5, bh = 250, y = 0, x = i => i * (bw + gap);
+    const st = [
+      ['Desarrollo y experimentación', 'código al repositorio', C('gray')],
+      ['Integración continua del pipeline', 'componentes listos para desplegar', C('cyan')],
+      ['Entrega continua del pipeline', 'desplegados en el entorno destino', C('cyan')],
+      ['Disparo automatizado', 'el pipeline corre → <b>modelo entrenado</b>', C('purple')],
+      ['Entrega continua del modelo', 'servicio de predicción', C('teal')],
+      ['Monitoreo', 'estadísticas sobre datos reales → disparadores', C('green')],
+    ];
+    const svg = s('svg', {width: W, height: 640, style: 'position:absolute;left:0;top:0;overflow:visible'});
+    el.append(svg);
+    st.forEach(([t, o, bg], i) => {
+      const dark = bg === C('cyan') || bg === C('green');
+      el.append(h('div', {class: 'abs f', 'data-f': i + 1, style: `left:${x(i)}px;top:${y}px;width:${bw}px;height:${bh}px;background:${bg};color:${dark ? '#000' : '#fff'};padding:18px 16px;text-align:center`},
+        `<p style="font:44px/1 'Agrandir Heavy'">${i + 1}</p><p style="font:24px/1.2 'Agrandir Bold';margin-top:10px">${t}</p><p style="font:21px/1.25 'Agrandir Italics';margin-top:12px">→ ${o}</p>`));
+      if (i < 5) {
+        const g = s('g', {class: 'f', 'data-f': i + 2});
+        arrow(g, `M${x(i) + bw},${y + bh / 2}H${x(i + 1) - 3}`, '#000', 5);
+        svg.append(g);
+      }
+    });
+    // Ciclo del modelo: monitoreo → disparo (vuelve a entrenar solo)
+    const g = s('g', {class: 'f', 'data-f': 6});
+    const m6 = x(5) + bw / 2, m4 = x(3) + bw / 2, m1 = x(0) + bw / 2;
+    arrow(g, `M${m6 + 30},${bh}V${bh + 70}H${m4}V${bh + 6}`, C('orange'), 6);
+    arrow(g, `M${m6 - 30},${bh}V${bh + 190}H${m1}V${bh + 6}`, C('purple'), 6, {'stroke-dasharray': '14 9'});
+    svg.append(g);
+    el.append(h('div', {class: 'tag abs f', 'data-f': 6, style: `left:${m4 + 20}px;top:${bh + 84}px;font:26px/1.2 'Agrandir Bold';color:${C('orange')}`}, 'CICLO DEL MODELO<br><span style="font-family:Agrandir Italics">se reentrena solo</span>'));
+    el.append(h('div', {class: 'tag abs f', 'data-f': 6, style: `left:${m1 + 20}px;top:${bh + 204}px;font:26px/1.2 'Agrandir Bold';color:${C('purple')}`}, 'CICLO DEL PIPELINE<br><span style="font-family:Agrandir Italics">se mejora el código</span>'));
+  });
+
+  // ── Navegación (misma que v01/v02) + fragmentos por click ────────────────
+  const slides = [...document.querySelectorAll('.slide')];
+  slides.forEach((sl, k) => { if (k > 0 && !sl.dataset.tr) { sl.dataset.tr = 'wipe'; sl.dataset.dir = 'l'; } sl.dataset.ms ||= 500; });
+  // Pasos de cada diapositiva: grupos de .f; data-f fija el número de paso, si no va correlativo
+  const steps = slides.map(sl => {
+    const g = []; let last = 0;
+    sl.querySelectorAll('.f').forEach(e => { const k = e.dataset.f ? +e.dataset.f : last + 1; last = k; (g[k - 1] ||= []).push(e); });
+    return g.filter(Boolean);
+  });
+  const W = 1920, H = 1080;
+  let i = 0, j = 0, hudT;
+  const fit = () => {
+    const sc = Math.min(innerWidth / W, innerHeight / H);
+    slides.forEach(el => el.style.transform = `scale(${sc})`);
+  };
+  const KF = {
+    wipe: d => {
+      const from = {l: 'inset(0 100% 0 0)', r: 'inset(0 0 0 100%)', u: 'inset(0 0 100% 0)', d: 'inset(100% 0 0 0)'}[d];
+      return [{clipPath: from}, {clipPath: 'inset(0 0 0 0)'}];
+    },
+    circle: () => [{clipPath: 'circle(0% at 50% 50%)'}, {clipPath: 'circle(75% at 50% 50%)'}],
+  };
+  let anims = [];
+  const animate = (cur, prev) => {
+    const kind = cur.dataset.tr;
+    if (!KF[kind] || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const opts = {duration: +cur.dataset.ms, easing: 'ease-in-out'};
+    prev.classList.add('prev');
+    prev.style.zIndex = 0; cur.style.zIndex = 1;
+    const a = cur.animate(KF[kind](cur.dataset.dir), opts);
+    anims.push(a);
+    a.onfinish = a.oncancel = () => { prev.classList.remove('prev'); prev.style.zIndex = cur.style.zIndex = ''; };
+  };
+  const paint = () => steps[i].forEach((grp, k) => grp.forEach(e => e.classList.toggle('in', k < j)));
+  const show = (n, step, fromHash) => {
+    const prev = i;
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    j = Math.max(0, Math.min(steps[i].length, step));
+    anims.forEach(a => a.finish()); anims = [];
+    slides.forEach((el, k) => el.classList.toggle('on', k === i));
+    paint();
+    if (!fromHash && i === prev + 1) animate(slides[i], slides[prev]);
+    if (!fromHash) history.replaceState(null, '', '#' + (i + 1));
+    const hud = document.getElementById('hud');
+    hud.textContent = (i + 1) + ' / ' + slides.length + (steps[i].length ? ` · ${j}/${steps[i].length}` : '');
+    document.body.classList.add('hud');
+    clearTimeout(hudT); hudT = setTimeout(() => document.body.classList.remove('hud'), 1200);
+  };
+  const next = () => j < steps[i].length ? show(i, j + 1, true) : show(i + 1, 0);
+  const back = () => j > 0 ? show(i, j - 1, true) : show(i - 1, Infinity);
+  const ALL = new URLSearchParams(location.search).has('all');  // ?all muestra cada diapositiva completa
+  const fromHash = () => show((parseInt(location.hash.slice(1), 10) || 1) - 1, ALL ? Infinity : 0, true);
+  if (new URLSearchParams(location.search).has('notr')) Object.keys(KF).forEach(k => delete KF[k]);
+  addEventListener('resize', fit);
+  addEventListener('hashchange', fromHash);
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { next(); e.preventDefault(); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { back(); e.preventDefault(); }
+    else if (e.key === 'Home') show(0, 0);
+    else if (e.key === 'End') show(slides.length - 1, 0);
+    else if (e.key === 'f' || e.key === 'F') {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    }
+  });
+  addEventListener('click', e => e.clientX < innerWidth / 3 ? back() : next());
+  fit(); fromHash();
+})();
+</script>
+</body>
+</html>
