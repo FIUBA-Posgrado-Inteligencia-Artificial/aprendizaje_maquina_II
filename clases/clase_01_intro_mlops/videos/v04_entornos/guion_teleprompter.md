@@ -90,7 +90,7 @@ Un entorno de producción, por lo general, [ÉNFASIS] ya está muy estandarizado
 Y esto no es solo higiene: es lo que permite que desarrollo no tenga acceso a los datos de producción.
 [CD] Y la cuarta, que es la más fuerte: empaquetar el entorno completo.
 En lugar de pedirle a cada persona que [ÉNFASIS] reproduzca el entorno siguiendo instrucciones, se distribuye el entorno [ÉNFASIS] ya armado, con el sistema operativo, las librerías y todo adentro.
-[C] Esa es la idea detrás de los contenedores. Y es lo primero que vamos a ver en la próxima clase.
+[C] Esa es la idea detrás de los contenedores. Y le vamos a dedicar un buen espacio más adelante en el curso.
 [CD] Bien. La regla que resume todo esto: el entorno de desarrollo debe parecerse lo más posible al productivo.
 "Lo más posible" no quiere decir idéntico. No tiene sentido que cada persona tenga un clúster propio. Quiere decir idéntico en todo aquello que pueda cambiar el comportamiento del código: versiones, configuración, formato de los datos.
 [CD] Y una advertencia final, para que no se pase de rosca.
@@ -102,5 +102,5 @@ Lo que se busca es una muestra representativa y anonimizada. Parecida en forma y
 [C] Tres. En Machine Learning hay dos cargas productivas con perfiles opuestos: entrenar necesita cómputo, memoria y tiempo; predecir necesita rapidez y austeridad. No se optimizan igual.
 [C] Cuatro. Los datos también son parte del entorno. Y suelen ser la diferencia que más sorprende.
 [C] Y cinco. "En mi máquina andaba" es un diagnóstico, no una excusa. Se cierra estandarizando versiones, sacando configuración y secretos del código, y empaquetando el entorno completo. Y el entorno que casi siempre falta estandarizar... es el de desarrollo.
-[PAUSA] Con esto cerramos el panorama conceptual de esta clase. En la próxima empezamos a construir: el primer paso es sacar el código del notebook.
+[PAUSA] Con esto cerramos el panorama conceptual. Más adelante en el curso empezamos a construir, y el primer paso va a ser sacar el código del notebook.
 [CD] [SONREÍR / SALUDO FINAL] ¡Nos vemos en el próximo video!

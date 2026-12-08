@@ -2,6 +2,23 @@
 
 > Cada sección separada por `---` es una diapositiva.
 > Las notas de layout y animación están entre corchetes `[ ]`.
+>
+> **Versión HTML:** `slides/html/index.html` (mismo sistema visual que v01–v03). Cada `[C]` del
+> teleprompter es un paso de la diapositiva. `?all` muestra cada diapositiva completa, `?notr` quita
+> transiciones.
+>
+> **Colores fijos del video:** desarrollo = naranja, preproducción = amarillo, producción = teal;
+> entrenamiento = violeta, inferencia = cian. Se mantienen en todas las diapositivas.
+>
+> Decisiones de diseño:
+> - **Diap. 3:** las tres frases ("Poner en producción", etc.) están desde el inicio; [C] el flujo notebook → resultado → área comercial; [C] la pregunta.
+> - **Diap. 12:** barras opuestas que crecen desde el centro (entrenamiento hacia la izquierda, inferencia hacia la derecha), una por click.
+> - **Diap. 20:** escalera de cuatro escalones. El teleprompter solo tiene dos `[C]`, así que los escalones 1 y 2 aparecen por click y el 3 y 4 quedan punteados: se desarrollan en las diapositivas 22 y 23.
+> - **Diap. 21–23:** escalera en miniatura arriba a la derecha (la misma de la diap. 20): medidas ya vistas en lila, la actual en violeta, las que faltan punteadas, y debajo el nombre de la medida actual.
+> - **Diap. 22:** el código es pseudocódigo (`conectar`, `entorno(...)`), sin librería concreta.
+> - **Portada:** sin "Módulo 1 — Video 4", igual que las portadas de v01–v03.
+>
+> No lleva imágenes propias: todo está dibujado en SVG. De v02 se reutiliza `modelo.png` (diap. 13).
 
 ---
 
@@ -295,7 +312,7 @@ Se inyectan por entorno, y cada entorno tiene los suyos.
 
 En lugar de pedirle a cada persona que **reproduzca** el entorno siguiendo instrucciones, se distribuye el entorno **ya armado**: sistema operativo, librerías y todo adentro.
 
-> Esa es la idea detrás de los **contenedores**, y es lo primero que vamos a ver en la próxima clase.
+> Esa es la idea detrás de los **contenedores**, y le vamos a dedicar un buen espacio más adelante en el curso.
 
 [Layout: a la izquierda, una receta con pasos; a la derecha, una caja cerrada lista para usar]
 

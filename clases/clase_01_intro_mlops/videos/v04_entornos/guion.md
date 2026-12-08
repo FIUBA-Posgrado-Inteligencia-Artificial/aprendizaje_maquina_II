@@ -128,7 +128,7 @@ Y esa asimetría es exactamente la que genera la brecha. Estandarizar el entorno
 
 **3. Sacar los secretos del código.** Nunca, bajo ninguna circunstancia, credenciales escritas en el repositorio. Se inyectan por entorno, y cada entorno tiene las suyas. Esto no es solo higiene: es lo que permite que desarrollo no tenga acceso a los datos de producción.
 
-**4. Empaquetar el entorno completo.** La medida más fuerte: en lugar de pedirle a cada persona que **reproduzca** el entorno siguiendo instrucciones, se distribuye el entorno **ya armado**, con el sistema operativo, las librerías y todo adentro. Esa es la idea detrás de los **contenedores**, y es lo primero que vamos a ver en la próxima clase.
+**4. Empaquetar el entorno completo.** La medida más fuerte: en lugar de pedirle a cada persona que **reproduzca** el entorno siguiendo instrucciones, se distribuye el entorno **ya armado**, con el sistema operativo, las librerías y todo adentro. Esa es la idea detrás de los **contenedores**, y le vamos a dedicar un buen espacio más adelante en el curso.
 
 **[Slide: la regla]**
 
@@ -151,7 +151,7 @@ Las ideas clave para llevarse:
 4. **Los datos también son parte del entorno**, y suelen ser la diferencia que más sorprende.
 5. **"En mi máquina andaba" es un diagnóstico, no una excusa.** Se cierra estandarizando versiones, sacando configuración y secretos del código, y empaquetando el entorno completo. Y el entorno que casi siempre falta estandarizar es el de desarrollo.
 
-Con esto cerramos el panorama conceptual de esta clase. En la próxima empezamos a construir: el primer paso es sacar el código del notebook.
+Con esto cerramos el panorama conceptual. Más adelante en el curso empezamos a construir, y el primer paso va a ser sacar el código del notebook.
 
 ---
 

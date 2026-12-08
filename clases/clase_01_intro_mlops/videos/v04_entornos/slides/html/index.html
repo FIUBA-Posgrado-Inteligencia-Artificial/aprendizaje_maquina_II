@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entorno de desarrollo y entorno productivo</title>
+<style>
+@font-face{font-family:'Agrandir Heavy';src:url('fonts/agrandir-heavy.ttf') format('truetype');font-display:block}
+@font-face{font-family:'Agrandir Narrow Medium';src:url('fonts/agrandir-narrow-medium.ttf') format('truetype');font-display:block}
+@font-face{font-family:'Agrandir';src:url('fonts/agrandir.ttf') format('truetype');font-display:block}
+@font-face{font-family:'Agrandir Medium';src:url('fonts/agrandir-medium.ttf') format('truetype');font-display:block}
+@font-face{font-family:'Agrandir Bold';src:url('fonts/agrandir-bold.ttf') format('truetype');font-display:block}
+@font-face{font-family:'Agrandir Bold Italics';src:url('fonts/agrandir-bold-italics.ttf') format('truetype');font-display:block}
+@font-face{font-family:'Agrandir Italics';src:url('fonts/agrandir-italics.ttf') format('truetype');font-display:block}
+/* Paleta tomada de v01/v02. Colores fijos del video:
+   desarrollo = naranja, preproducción = amarillo, producción = teal;
+   entrenamiento = violeta, inferencia = cian. */
+:root{--sw:1920px;--sh:1080px;
+  --gray:#929292;--light:#E4E4E4;--purple:#CB6CE6;--lilac:#E2A9F1;--orange:#FF914D;--green:#7ED957;
+  --cyan:#5CE1E6;--teal:#0097B2;--yellow:#FFDE59;--red:#FF3131;--coral:#FF5757;--pink:#FF66C4;
+  --dev:var(--orange);--stg:var(--yellow);--prd:var(--teal);--tr:var(--purple);--inf:var(--cyan)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#111;overflow:hidden}
+#deck{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.slide{position:absolute;width:var(--sw);height:var(--sh);overflow:hidden;display:none;transform-origin:center center;
+  background:#fff;color:#000;font-family:'Agrandir';font-size:44px;line-height:1.4;
+  font-synthesis:none;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+.slide.on,.slide.prev{display:block}
+.slide.dark{background:#000;color:#fff}
+b{font-family:'Agrandir Bold';font-weight:normal}
+em{font-family:'Agrandir Italics';font-style:normal}
+b em,em b{font-family:'Agrandir Bold Italics'}
+.abs{position:absolute}
+
+/* Cabecera (la inyecta el script en cada .slide que no sea .nohdr) */
+.hdr{position:absolute;left:0;top:0;width:100%;height:170px;pointer-events:none;line-height:1}
+.hdr img{position:absolute;left:109px;top:103px;width:57px;height:55px}
+.hdr .l1,.hdr .r1{position:absolute;top:104px;font:21.3px 'Agrandir Bold'}
+.hdr .l2,.hdr .r2{position:absolute;top:133px;font:18.7px 'Agrandir Medium'}
+.hdr .l1,.hdr .l2{left:186px}
+.hdr .r1,.hdr .r2{right:108px;text-align:right}
+.hdr.foot{top:814px}
+
+/* Portada y despedida */
+.bg{position:absolute;left:420px;top:-420px;width:1080px;height:1920px;transform:rotate(90deg);object-fit:cover}
+.cover .hdr img{left:108px;top:104px;width:78px;height:75px}
+.cover .hdr .l1{left:203px;top:96px;font-size:32px}
+.cover .hdr .l2{left:203px;top:141px;font-size:26.7px}
+.cover .hdr .r1{top:104px;font-size:32px}
+.cover .hdr .r2{top:145px;font:26.7px 'Agrandir'}
+.cover h1{position:absolute;left:0;right:0;top:372px;text-align:center;color:#fff;font:147px/128px 'Agrandir Heavy'}
+.cover h3{position:absolute;left:0;right:0;top:786px;text-align:center;color:#fff;font:54px/56px 'Agrandir Narrow Medium';letter-spacing:1.1px}
+.thanks h1{position:absolute;left:0;right:0;top:372px;text-align:center;color:#fff;font:170px/160px 'Agrandir Bold'}
+
+/* Sección */
+.sec h1{position:absolute;left:190px;right:190px;top:0;bottom:0;display:flex;align-items:center;justify-content:center;
+  text-align:center;font:96px/100px 'Agrandir Heavy';text-transform:uppercase}
+
+/* Contenido */
+.cnt{position:absolute;left:137px;right:137px;top:236px;bottom:80px}
+h2{font:49px/1.4 'Agrandir Bold';margin-bottom:28px}
+.big{font:110px/1.05 'Agrandir Heavy';text-transform:uppercase;text-align:center}
+.qt{font:46px/1.35 'Agrandir Medium';color:var(--purple);text-transform:uppercase;text-align:center}
+.qt b{font-family:'Agrandir Bold'}
+.note{font:38px/1.4 'Agrandir Italics';color:var(--purple)}
+.note b{font-family:'Agrandir Bold Italics'}
+ul.b{list-style:none}
+ul.b li{position:relative;padding-left:46px;margin:10px 0}
+ul.b li::before{content:'•';position:absolute;left:10px;font-family:Arial}
+ol.n{list-style:none;counter-reset:n}
+ol.n li{position:relative;padding-left:62px;margin:14px 0;counter-increment:n}
+ol.n li::before{content:counter(n) '.';position:absolute;left:0;font-family:'Agrandir Bold';color:var(--purple)}
+[data-med] h2{padding-right:460px}
+
+.box{display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;background:var(--gray);
+  font:24px/1.25 'Agrandir Medium';padding:6px}
+.chip{display:inline-flex;align-items:center;justify-content:center;padding:10px 26px;border-radius:40px;font:30px/1.2 'Agrandir Bold';white-space:nowrap}
+.tag{font:24px 'Agrandir Bold';letter-spacing:1px;white-space:nowrap}
+
+/* Tarjeta de entorno: banda de color arriba */
+.env{border:4px solid var(--c);background:#fff;display:flex;flex-direction:column}
+.env>.top{background:var(--c);color:#fff;font:40px/1 'Agrandir Heavy';text-transform:uppercase;padding:26px 34px}
+.env>.body{padding:28px 34px;font-size:34px;line-height:1.35;flex:1}
+.env.dim{opacity:.3}
+
+/* Tablas comparativas */
+table.cmp{border-collapse:separate;border-spacing:0 10px;width:100%;font-size:32px;line-height:1.25}
+table.cmp th{font:34px 'Agrandir Heavy';text-transform:uppercase;color:#fff;padding:18px 28px;text-align:left}
+table.cmp td{padding:20px 28px;background:#F4F4F4}
+table.cmp td:first-child{font-family:'Agrandir Bold';background:none;padding-left:0;width:330px}
+
+/* Código */
+.code{background:#1E1E1E;color:#E4E4E4;font:30px/1.5 Menlo,Consolas,monospace;padding:30px 36px;border-radius:12px;white-space:pre}
+.code .s{color:#CE9178}.code .k{color:#4FC1FF}
+
+/* Fragmentos: aparecen con cada click */
+.f{opacity:0;transition:opacity .35s ease}
+.f.in{opacity:1}
+.f.gx{transform:scaleX(.04);transition:opacity .25s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.f.gx.in{transform:none}
+
+#hud{position:fixed;right:14px;bottom:10px;font:12px system-ui,sans-serif;color:#bbb;background:rgba(0,0,0,.55);
+  padding:4px 9px;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none}
+body.hud #hud{opacity:1}
+@media print{
+  @page{size:1920px 1080px;margin:0}
+  html,body{height:auto;overflow:visible;background:none}
+  #deck{position:static;display:block}
+  .slide{display:block!important;position:relative;transform:none!important;page-break-after:always;break-after:page}
+  .f{opacity:1!important;transform:none!important}
+  #hud{display:none}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- Ícono de persona de los roles (v01) -->
+    <symbol id="persona" viewBox="0 0 83.4 81.36"><path d="M27.23,5.5L25.39,7.24C24.67,7.92 23.27,9.55 22.7,10.37L22.11,11.22C21.82,11.65 21.34,12.56 21.17,13.05L19.74,17.01C19.47,17.78 19.02,19.53 18.9,20.34L18.77,21.19C18.7,21.58 18.63,22.51 18.63,22.91L18.63,24.71C18.63,25.54 18.79,27.46 18.93,28.28L19.18,29.76C19.29,30.46 19.7,31.96 19.95,32.63L20.74,34.69C21.13,35.72 22.17,37.63 22.82,38.52L24.67,41.07C25.21,41.82 26.42,43.02 27.16,43.57L27.93,44.12C28.27,44.37 28.87,44.94 29.13,45.27L29.39,45.6C29.45,45.67 29.46,45.76 29.43,45.84C29.4,45.92 29.33,45.98 29.24,46L26.22,46.5C24.9,46.72 21.87,47.47 20.6,47.9L19.22,48.36C18.56,48.58 17.2,49.2 16.59,49.55L14.99,50.5C14.19,50.97 12.72,52.1 12.07,52.76L10.5,54.33C9.72,55.11 8.34,56.87 7.78,57.81L6.38,60.14C5.75,61.19 4.4,63.83 3.92,64.96L3.27,66.47C2.98,67.15 2.38,68.84 2.18,69.55L0.8,74.47C0.54,75.39 0.19,77.4 0.13,78.34L0.02,80.07C0.01,80.22 0.08,80.36 0.2,80.44L0.39,80.57C0.63,80.73 0.97,80.83 1.26,80.83L15.64,80.83C15.88,80.83 16.1,80.93 16.27,81.1L16.35,81.17C16.47,81.29 16.63,81.36 16.8,81.36L16.8,81.36C16.96,81.36 17.1,81.27 17.18,81.12L17.19,81.1C17.27,80.94 17.44,80.83 17.62,80.84L81.67,81.09C81.96,81.1 82.3,80.99 82.54,80.83L82.74,80.7C82.85,80.63 82.98,80.48 83.04,80.36L83.25,79.94C83.38,79.68 83.43,79.35 83.38,79.06L83.02,77.06C82.87,76.17 82.35,73.98 82.09,73.12L81.2,70.15C80.79,68.8 79.6,65.66 79.01,64.38L77.89,61.98C77.44,61 76.19,58.78 75.59,57.87L74.93,56.89C74.63,56.43 73.84,55.44 73.47,55.03L72.16,53.63C71.53,52.95 70.05,51.66 69.29,51.14L68.37,50.5C67.93,50.2 66.91,49.64 66.42,49.43L64.18,48.46C63.1,48 60.7,47.27 59.54,47.04L55.5,46.27C55.28,46.22 55.11,46.03 55.11,45.8L55.11,45.7C55.11,45.52 55.01,45.35 54.85,45.27L54.85,45.27C54.79,45.24 54.75,45.19 54.74,45.12C54.73,45.05 54.76,44.99 54.81,44.94L56.16,43.7C56.9,43.02 58.43,41.35 59.04,40.56L60.09,39.18C60.6,38.51 61.53,36.98 61.89,36.22L62.57,34.77C62.89,34.09 63.45,32.52 63.64,31.78L63.97,30.46C64.13,29.82 64.33,28.42 64.35,27.77L64.48,24.05C64.52,22.96 64.36,20.63 64.17,19.55L63.97,18.44C63.88,17.92 63.57,16.76 63.39,16.26L63.06,15.35C62.9,14.93 62.47,13.98 62.26,13.59L60.69,10.73C60.27,9.98 59.23,8.51 58.66,7.87L58.07,7.22C57.79,6.91 57.11,6.27 56.79,6.01L55.16,4.71C54.37,4.07 52.58,2.96 51.66,2.53L50.37,1.92C49.75,1.63 48.35,1.13 47.69,0.97L44.89,0.27C44.19,0.09 43.46,0 42.73,0L41.64,0C40.68,0 38.6,0.21 37.66,0.39L36.68,0.59C36.23,0.68 35.18,0.97 34.75,1.13L33.78,1.48C33.33,1.65 32.32,2.11 31.9,2.34L30.26,3.27C29.44,3.73 27.91,4.86 27.23,5.5L0,0C0,0 27.23,5.5 27.23,5.5Z"/></symbol>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker>
+  </defs>
+</svg>
+<div id="deck">
+
+<!-- 1 · Portada -->
+<section class="slide cover nohdr">
+  <img class="bg" src="img/fondo.png" alt="">
+  <div class="hdr"><img src="img/logo_blanco.png" alt=""><div class="l1" style="color:#fff">CEIA - FACULTAD DE INGENIERÍA</div><div class="l2" style="color:#fff">Universidad de Buenos Aires</div><div class="r1" style="color:#fff">PROFESOR</div><div class="r2" style="color:#fff">Dr. Ing. Facundo Adrián Lucianna</div></div>
+  <h1>OPERACIONES DE<br>APRENDIZAJE<br>AUTOMÁTICO I</h1>
+  <h3>ENTORNO DE DESARROLLO Y ENTORNO PRODUCTIVO</h3>
+</section>
+
+<!-- 2 · Agenda -->
+<section class="slide" data-tr="circle">
+  <div class="cnt" style="top:264px">
+    <h2>¿De qué trata este video?</h2>
+    <ul class="b" style="font-size:49px;line-height:69px">
+      <li class="f" style="margin:34px 0"><b>Desarrollo y producción:</b> qué es cada uno, y las cinco dimensiones en que se diferencian.</li>
+      <li class="f" style="margin:34px 0"><b>Los entornos propios de un sistema de ML:</b> por qué entrenar y predecir necesitan cosas distintas.</li>
+      <li class="f" style="margin:34px 0"><b>La brecha entre entornos:</b> de dónde sale el “en mi máquina andaba” y cómo se cierra.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 3 · Hook: el notebook de los martes -->
+<section class="slide">
+  <div class="abs" style="left:137px;right:137px;top:240px;display:flex;justify-content:center;gap:30px">
+    <span class="chip" style="background:var(--light);color:#555;font-family:'Agrandir Italics'">“Poner en producción”</span>
+    <span class="chip" style="background:var(--light);color:#555;font-family:'Agrandir Italics'">“Todavía no está en producción”</span>
+    <span class="chip" style="background:var(--light);color:#555;font-family:'Agrandir Italics'">“Se rompió en producción”</span>
+  </div>
+  <div class="f">
+    <p class="abs" style="left:137px;right:137px;top:350px;text-align:center;font-size:42px">Un notebook que se corre <b>a mano todos los martes</b>. Con su resultado, el área comercial decide a qué clientes llamar.</p>
+    <svg class="abs" style="left:0;top:450px" width="1920" height="380" font-family="Agrandir">
+      <!-- notebook -->
+      <g transform="translate(300,60)">
+        <rect width="330" height="230" rx="14" fill="#fff" stroke="#000" stroke-width="4"/>
+        <path d="M0,46H330" stroke="#000" stroke-width="4"/>
+        <circle cx="26" cy="23" r="8" fill="var(--coral)"/><circle cx="52" cy="23" r="8" fill="var(--yellow)"/><circle cx="78" cy="23" r="8" fill="var(--green)"/>
+        <text x="24" y="92" font-size="24" fill="var(--gray)" font-family="Menlo,monospace">[1]</text><rect x="80" y="74" width="220" height="24" rx="4" fill="var(--light)"/>
+        <text x="24" y="142" font-size="24" fill="var(--gray)" font-family="Menlo,monospace">[2]</text><rect x="80" y="124" width="170" height="24" rx="4" fill="var(--light)"/>
+        <text x="24" y="192" font-size="24" fill="var(--gray)" font-family="Menlo,monospace">[3]</text><rect x="80" y="174" width="200" height="24" rx="4" fill="var(--light)"/>
+        <text x="165" y="280" text-anchor="middle" font-size="30" font-family="Agrandir Bold">Notebook</text>
+        <text x="165" y="318" text-anchor="middle" font-size="26" font-family="Agrandir Italics" fill="var(--gray)">a mano, cada martes</text>
+      </g>
+      <path d="M660,175H800" stroke="#000" stroke-width="5" fill="none" marker-end="url(#ah)"/>
+      <!-- resultado -->
+      <g transform="translate(830,60)">
+        <rect width="260" height="230" rx="10" fill="#fff" stroke="#000" stroke-width="4"/>
+        <rect width="260" height="50" rx="10" fill="#000"/><text x="130" y="34" text-anchor="middle" fill="#fff" font-size="24" font-family="Agrandir Bold">clientes</text>
+        <g font-size="24" font-family="Menlo,monospace"><text x="26" y="96">#0231</text><text x="26" y="140">#1187</text><text x="26" y="184">#0904</text></g>
+        <g font-size="26" font-family="Agrandir Bold" fill="var(--teal)"><text x="200" y="96">✔</text><text x="200" y="140">✔</text><text x="200" y="184">✔</text></g>
+        <text x="130" y="280" text-anchor="middle" font-size="30" font-family="Agrandir Bold">Resultado</text>
+      </g>
+      <path d="M1120,175H1260" stroke="#000" stroke-width="5" fill="none" marker-end="url(#ah)"/>
+      <!-- decisión -->
+      <g transform="translate(1300,40)">
+        <svg width="250" height="244" fill="var(--teal)"><use href="#persona"/></svg>
+        <text x="125" y="300" text-anchor="middle" font-size="30" font-family="Agrandir Bold">Área comercial</text>
+        <text x="125" y="338" text-anchor="middle" font-size="26" font-family="Agrandir Italics" fill="var(--gray)">decide a quién llamar</text>
+      </g>
+    </svg>
+  </div>
+  <p class="big f" style="position:absolute;left:0;right:0;top:880px;font-size:100px;color:var(--purple)">¿Está en producción?</p>
+</section>
+
+<!-- 4 · La respuesta -->
+<section class="slide">
+  <p class="abs" style="left:0;right:0;top:200px;text-align:center;font:230px/1 'Agrandir Heavy';color:var(--purple)">SÍ</p>
+  <div class="abs f" style="left:137px;right:137px;top:480px;text-align:center">
+    <p style="font-size:40px">Lo que define a producción <b>no</b> es…</p>
+    <div style="display:flex;justify-content:center;gap:30px;margin-top:24px">
+      <span class="chip" style="background:var(--light);color:#777;text-decoration:line-through;text-decoration-thickness:4px">la tecnología</span>
+      <span class="chip" style="background:var(--light);color:#777;text-decoration:line-through;text-decoration-thickness:4px">dónde corre</span>
+      <span class="chip" style="background:var(--light);color:#777;text-decoration:line-through;text-decoration-thickness:4px">si está containerizado</span>
+    </div>
+  </div>
+  <div class="abs f" style="left:137px;right:137px;top:720px;text-align:center">
+    <p class="qt" style="font-size:52px">Lo que la define es <b>la consecuencia de que falle</b></p>
+    <p class="note" style="margin-top:30px;font-size:36px">Si alguien toma decisiones reales con esa salida, están en producción — con notebook y todo.</p>
+  </div>
+</section>
+
+<!-- 5 · Sección -->
+<section class="slide dark sec"><h1>Desarrollo y producción</h1></section>
+
+<!-- 6 · Qué es un entorno -->
+<section class="slide">
+  <div class="cnt" style="right:1000px">
+    <h2>Entorno</h2>
+    <p style="font-size:42px">El conjunto de <b>infraestructura, dependencias, configuración y datos</b> donde corre el código.</p>
+    <p class="note" style="margin-top:50px">No es solo “la máquina”: es todo lo que rodea al código y determina cómo se comporta.</p>
+  </div>
+  <svg class="abs rings" style="left:0;top:0" width="1920" height="1080" font-family="Agrandir Bold"></svg>
+</section>
+
+<!-- 7 · Los dos entornos -->
+<section class="slide">
+  <div class="cnt"><h2>Los dos entornos</h2></div>
+  <div class="abs" style="left:137px;right:137px;top:340px;display:grid;grid-template-columns:1fr 1fr;gap:70px;height:600px">
+    <div class="env" style="--c:var(--dev)">
+      <div class="top">Desarrollo</div>
+      <div class="body">
+        <p>Donde se gestan los proyectos. Análisis exploratorios, pruebas de concepto.</p>
+        <p class="note" style="color:var(--dev);margin-top:40px;font-size:36px"><b>Se puede equivocar sin miedo</b>: una falla no afecta ningún proceso crítico.</p>
+      </div>
+    </div>
+    <div class="env f" style="--c:var(--prd)">
+      <div class="top">Producción</div>
+      <div class="body">
+        <p>Donde se ejecutan los procesos <b>ya validados por el negocio</b>.</p>
+        <p class="note" style="color:var(--prd);margin-top:40px;font-size:36px">Más tareas automáticas. Considerablemente más <b>estable</b>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 · Preproducción -->
+<section class="slide">
+  <div class="cnt"><h2>Y hay un tercero: preproducción (<em>staging</em>)</h2></div>
+  <div class="abs" style="left:137px;right:137px;top:350px;display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:90px;height:300px">
+    <div class="env dim" style="--c:var(--dev)"><div class="top">Desarrollo</div></div>
+    <div class="env" style="--c:var(--stg);border-width:6px"><div class="top" style="color:#000">Preproducción</div><div class="body" style="font-size:30px">Una copia lo más fiel posible de producción.</div></div>
+    <div class="env dim" style="--c:var(--prd)"><div class="top">Producción</div></div>
+  </div>
+  <svg class="abs" style="left:0;top:0" width="1920" height="1080">
+    <path d="M591,500H661" stroke="#000" stroke-width="5" fill="none" marker-end="url(#ah)"/>
+    <path d="M1258,500H1328" stroke="#000" stroke-width="5" fill="none" marker-end="url(#ah)"/>
+  </svg>
+  <div class="abs" style="left:137px;right:137px;top:730px;text-align:center">
+    <p style="font-size:40px">Donde se prueba lo que está por liberarse.</p>
+    <p class="qt" style="margin-top:30px">El último filtro antes de que algo llegue a los usuarios</p>
+  </div>
+</section>
+
+<!-- 9 · Las cinco dimensiones -->
+<section class="slide">
+  <div class="cnt" style="top:220px">
+    <h2>¿En qué se diferencian? Cinco dimensiones</h2>
+    <table class="cmp">
+      <tr><th style="background:none"></th><th style="background:var(--dev)">Desarrollo</th><th style="background:var(--prd)">Producción</th></tr>
+      <tr class="f"><td>Propósito</td><td>Desarrollar y probar cosas nuevas</td><td>Alojar lo que usan los usuarios finales</td></tr>
+      <tr class="f"><td>Escala</td><td>Una máquina, o pocas</td><td>Múltiples máquinas, grandes volúmenes</td></tr>
+      <tr class="f"><td>Configuración</td><td>Flexible y poco rigurosa</td><td>Rígida y estandarizada</td></tr>
+      <tr class="f"><td>Acceso</td><td>Completo y libre</td><td>Limitado a quien lo necesita por su rol</td></tr>
+      <tr class="f"><td>Mantenimiento</td><td>Quien encuentra el error lo arregla</td><td>Equipo de operaciones y soporte</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 10 · La diferencia de fondo -->
+<section class="slide">
+  <div class="cnt"><h2>Qué se está optimizando en cada uno</h2></div>
+  <svg class="abs" style="left:0;top:0" width="1920" height="1080" font-family="Agrandir">
+    <g class="f">
+      <path d="M900,470H260L330,400M260,470L330,540" stroke="var(--dev)" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="580" y="380" text-anchor="middle" font-size="34" font-family="Agrandir Heavy" fill="var(--dev)">DESARROLLO</text>
+      <text x="580" y="580" text-anchor="middle" font-size="40" font-family="Agrandir Bold">Velocidad de iteración</text>
+      <text x="580" y="630" text-anchor="middle" font-size="30" fill="#555">que probar algo sea barato y rápido</text>
+    </g>
+    <g class="f">
+      <path d="M1020,470H1660L1590,400M1660,470L1590,540" stroke="var(--prd)" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="1340" y="380" text-anchor="middle" font-size="34" font-family="Agrandir Heavy" fill="var(--prd)">PRODUCCIÓN</text>
+      <text x="1340" y="580" text-anchor="middle" font-size="40" font-family="Agrandir Bold">Confiabilidad</text>
+      <text x="1340" y="630" text-anchor="middle" font-size="30" fill="#555">que haga siempre lo mismo y no se caiga</text>
+      <text x="960" y="730" text-anchor="middle" font-size="34" font-family="Agrandir Italics" fill="var(--purple)">Objetivos legítimos y opuestos: por eso existen por separado.</text>
+    </g>
+    <g class="f">
+      <path d="M960,330L940,385L978,430L944,480L982,530L950,585L960,620" stroke="var(--red)" stroke-width="7" fill="none" stroke-linejoin="round"/>
+      <text x="960" y="860" text-anchor="middle" font-size="46" font-family="Agrandir Bold" fill="var(--red)">El problema es cuando esa separación</text>
+      <text x="960" y="920" text-anchor="middle" font-size="46" font-family="Agrandir Bold" fill="var(--red)">se vuelve una grieta.</text>
+    </g>
+  </svg>
+</section>
+
+<!-- 11 · Sección -->
+<section class="slide dark sec"><h1>Los entornos propios de un sistema de ML</h1></section>
+
+<!-- 12 · Dos cargas dentro de producción -->
+<section class="slide">
+  <div class="cnt" style="top:220px">
+    <h2>Entrenar y predecir tienen perfiles opuestos</h2>
+    <p style="font-size:34px;margin-top:-18px;color:#555">Dentro de producción conviven dos cargas de trabajo.</p>
+  </div>
+  <div class="abs bfly" style="left:0;top:400px;width:1920px;height:560px"></div>
+</section>
+
+<!-- 13 · El error clásico -->
+<section class="slide">
+  <div class="cnt"><h2>El error clásico: optimizar los dos con el mismo criterio</h2></div>
+  <div class="abs" style="left:137px;top:360px;width:1000px;height:400px;border:5px solid var(--tr);background:#FAF0FD;padding:28px 34px">
+    <p style="font:36px 'Agrandir Heavy';color:var(--tr)">ENTRENAMIENTO <span style="font:30px 'Agrandir Italics';color:#000">· pesado y completo</span></p>
+    <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:30px">
+      <span class="chip" style="background:var(--tr);color:#fff">Histórico completo</span>
+      <span class="chip" style="background:var(--tr);color:#fff">Mucha memoria</span>
+      <span class="chip" style="background:var(--tr);color:#fff">Mucho cómputo</span>
+      <span class="chip" style="background:var(--tr);color:#fff">Exploración</span>
+      <span class="chip" style="background:var(--tr);color:#fff">Visualización</span>
+      <span class="chip" style="background:var(--tr);color:#fff">Evaluación</span>
+      <span class="chip" style="background:var(--tr);color:#fff">Notebooks</span>
+      <span class="chip" style="background:var(--tr);color:#fff">Horas de ejecución</span>
+    </div>
+  </div>
+  <div class="abs" style="left:1300px;top:480px;width:300px;height:280px;border:5px solid var(--inf);padding:20px;text-align:center">
+    <p style="font:30px 'Agrandir Heavy';color:var(--teal)">INFERENCIA</p>
+    <img src="img/modelo.png" alt="" style="width:120px;height:120px;object-fit:contain;margin-top:6px">
+    <p style="font:24px 'Agrandir Italics'">solo el modelo</p>
+  </div>
+  <p class="abs" style="left:1300px;top:420px;width:300px;text-align:center;font:26px 'Agrandir Bold';color:var(--teal)">chico y austero</p>
+  <p class="note abs" style="left:137px;right:137px;top:840px;text-align:center;font-size:36px">Cuanto menos tenga adentro, menos cosas pueden fallar y menos superficie hay que mantener.</p>
+</section>
+
+<!-- 14 · Los datos también son entorno -->
+<section class="slide">
+  <div class="cnt" style="top:220px"><h2>En ML, los datos son parte del entorno</h2></div>
+  <div class="abs" style="left:137px;right:137px;top:340px;display:grid;grid-template-columns:1fr 1fr;gap:70px;height:400px">
+    <div class="env f" style="--c:var(--dev);flex-direction:row">
+      <svg width="200" height="330" style="flex:none;margin:30px 0 0 30px" data-cyl="100,170,50,16,70,dev"></svg>
+      <div class="body"><p style="font:30px 'Agrandir Heavy';color:var(--dev)">DESARROLLO</p>
+        <ul class="b" style="font-size:36px;margin-top:10px"><li>Una muestra</li><li>Más chica</li><li>Muchas veces anonimizada</li><li>Casi siempre vieja</li></ul></div>
+    </div>
+    <div class="env f" style="--c:var(--prd);flex-direction:row">
+      <svg width="200" height="330" style="flex:none;margin:30px 0 0 30px" data-cyl="100,40,90,26,250,prd"></svg>
+      <div class="body"><p style="font:30px 'Agrandir Heavy';color:var(--prd)">PRODUCCIÓN</p>
+        <ul class="b" style="font-size:36px;margin-top:10px"><li>Los datos reales</li><li>Completos</li><li>Sucios</li><li>Nuevos</li></ul></div>
+    </div>
+  </div>
+  <p class="note abs f" data-f="2" style="left:137px;right:137px;top:790px;font-size:34px;text-align:center">Un pipeline que anduvo con la muestra se puede romper con el volumen real, con una categoría que no aparecía, o con un formato de fecha que usa una sola sucursal.</p>
+</section>
+
+<!-- 15 · Simetría con los niveles -->
+<section class="slide">
+  <div class="cnt"><h2>Simetría entre experimentación y operación</h2>
+    <p style="font-size:38px;margin-top:-10px">Que el pipeline que corre en desarrollo sea <b>el mismo</b> que corre en producción es la forma de que estas diferencias dejen de sorprender.</p></div>
+  <div class="abs pipe" data-env="dev" style="left:137px;top:520px;width:760px;height:280px"></div>
+  <p class="abs" style="left:897px;width:126px;top:580px;text-align:center;font:120px/1 'Agrandir Heavy';color:var(--purple)">=</p>
+  <div class="abs pipe" data-env="prd" style="left:1023px;top:520px;width:760px;height:280px"></div>
+  <p class="qt abs" style="left:137px;right:137px;top:880px;font-size:40px">Una de las propiedades del <b>nivel 1</b> de madurez</p>
+</section>
+
+<!-- 16 · Sección -->
+<section class="slide dark sec"><h1>La brecha entre entornos</h1></section>
+
+<!-- 17 · El síntoma -->
+<section class="slide">
+  <div class="cnt" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;bottom:120px">
+    <p class="big" style="font-size:120px">“En mi máquina andaba”</p>
+    <p style="font:56px 'Agrandir Bold';margin-top:60px;color:var(--purple)">No es una excusa: es un diagnóstico.</p>
+    <p style="font-size:38px;margin-top:40px;max-width:1450px">El entorno donde se desarrolló y el entorno donde se ejecutó no eran equivalentes — y nadie se ocupó de que lo fueran.</p>
+  </div>
+</section>
+
+<!-- 18 · De dónde sale la diferencia -->
+<section class="slide">
+  <div class="cnt" style="top:220px"><h2>Todo esto puede diferir</h2></div>
+  <div class="abs" style="left:137px;right:137px;top:340px;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(4,120px);gap:24px 50px;font-size:34px;line-height:1.25">
+    <div class="f" style="border-left:12px solid var(--gray);background:#F4F4F4;padding:0 30px;display:flex;align-items:center">La <b>&nbsp;versión del lenguaje&nbsp;</b> y de las <b>&nbsp;librerías</b></div>
+    <div class="f" style="border-left:12px solid var(--gray);background:#F4F4F4;padding:0 30px;display:flex;align-items:center"><span>El <b>sistema operativo</b> y sus librerías de bajo nivel</span></div>
+    <div class="f" style="border-left:12px solid var(--gray);background:#F4F4F4;padding:0 30px;display:flex;align-items:center"><span>Las <b>variables de entorno</b> y las <b>credenciales</b></span></div>
+    <div class="f" style="border-left:12px solid var(--gray);background:#F4F4F4;padding:0 30px;display:flex;align-items:center"><span>Las <b>rutas</b> a los archivos, sobre todo si son absolutas</span></div>
+    <div class="f" style="border-left:12px solid var(--gray);background:#F4F4F4;padding:0 30px;display:flex;align-items:center"><span>La <b>zona horaria</b> y la configuración regional</span></div>
+    <div class="f" style="border-left:12px solid var(--gray);background:#F4F4F4;padding:0 30px;display:flex;align-items:center"><span>Los <b>recursos disponibles</b>: memoria y cómputo</span></div>
+    <div class="f" style="border-left:12px solid var(--purple);background:#FAF0FD;padding:0 30px;display:flex;align-items:center;font-size:40px"><span>Y, en ML, <b style="color:var(--purple)">los datos</b></span></div>
+  </div>
+</section>
+
+<!-- 19 · El entorno que nadie estandariza -->
+<section class="slide">
+  <div class="cnt" style="top:220px"><h2>Contraintuitivo pero cierto</h2></div>
+  <div class="abs" style="left:137px;width:780px;top:330px">
+    <p style="font-size:34px">Producción <b>ya está muy estandarizada</b>: alguien se ocupó, porque ahí las fallas duelen.</p>
+    <div class="fleet" data-env="prd" style="position:relative;height:300px;margin-top:30px"></div>
+  </div>
+  <div class="abs f" style="left:1003px;width:780px;top:330px">
+    <p style="font-size:34px"><b style="color:var(--dev)">El que se deja de lado es el de desarrollo.</b> Cada persona instala lo que quiere, con la versión que le tocó.</p>
+    <div class="fleet" data-env="dev" style="position:relative;height:300px;margin-top:30px"></div>
+  </div>
+  <div class="abs" style="left:959px;top:340px;width:3px;height:520px;background:var(--light)"></div>
+  <p class="qt abs f" style="left:137px;right:137px;top:910px">Y esa asimetría es la que genera la brecha</p>
+</section>
+
+<!-- 20 · Cuatro medidas -->
+<section class="slide">
+  <div class="cnt" style="top:220px"><h2>Cómo se cierra: cuatro medidas</h2></div>
+  <div class="abs stair" style="left:137px;top:340px;width:1646px;height:560px" data-show="2"></div>
+  <div class="abs" style="left:137px;top:930px;width:1646px">
+    <svg width="1646" height="40" style="display:block"><path d="M10,20H1630" stroke="var(--gray)" stroke-width="4" marker-end="url(#ah)"/></svg>
+    <div style="display:flex;justify-content:space-between;font:24px 'Agrandir Bold';color:var(--gray);letter-spacing:1px"><span>MENOR COMPROMISO</span><span>MAYOR COMPROMISO</span></div>
+  </div>
+</section>
+
+<!-- 21 · Sobre la medida 2 -->
+<section class="slide" data-med="2">
+  <div class="cnt" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;bottom:120px">
+    <p class="big" style="font-size:80px;line-height:1.15">Si para pasar a producción hay que editar el código, <span style="color:var(--red)">la brecha está garantizada</span></p>
+    <p style="font:44px 'Agrandir Medium';margin-top:70px">Porque el código que se probó <b>no es</b> el código que corre.</p>
+  </div>
+</section>
+
+<!-- 22 · Sobre la medida 3 -->
+<section class="slide" data-med="3">
+  <div class="cnt" style="top:220px"><h2>Los secretos nunca van en el código</h2>
+    <p style="font-size:36px;margin-top:-14px">Se inyectan por entorno, y cada entorno tiene los suyos.</p></div>
+  <div class="abs" style="left:137px;right:137px;top:420px;display:grid;grid-template-columns:1fr 1fr;gap:70px">
+    <div>
+      <p style="font:30px 'Agrandir Bold';color:var(--red);margin-bottom:16px">✘ Escrita en el código</p>
+      <div class="code" style="outline:5px solid var(--red)">conexion = conectar(
+    usuario=<span class="s">"admin"</span>,
+    clave=<span class="s">"Pr0d-2026!"</span>
+)</div>
+    </div>
+    <div>
+      <p style="font:30px 'Agrandir Bold';color:var(--teal);margin-bottom:16px">✔ Inyectada desde el entorno</p>
+      <div class="code" style="outline:5px solid var(--teal)">conexion = conectar(
+    usuario=<span class="k">entorno</span>(<span class="s">"DB_USUARIO"</span>),
+    clave=<span class="k">entorno</span>(<span class="s">"DB_CLAVE"</span>)
+)</div>
+    </div>
+  </div>
+  <p class="note abs" style="left:137px;right:137px;top:820px;text-align:center;font-size:36px">No es solo higiene: es lo que permite que <b>desarrollo no tenga acceso a los datos de producción.</b></p>
+</section>
+
+<!-- 23 · Sobre la medida 4 -->
+<section class="slide" data-med="4">
+  <div class="cnt" style="top:220px"><h2>Reproducir el entorno vs. distribuir el entorno</h2></div>
+  <div class="abs" style="left:137px;top:350px;width:700px;height:420px;border:4px solid #000;border-radius:10px;padding:30px 40px;background:#FFFDF3">
+    <p style="font:30px 'Agrandir Heavy'">INSTRUCCIONES</p>
+    <ol class="n" style="font-size:30px;line-height:1.3;margin-top:16px">
+      <li>Instalar el lenguaje, versión tal</li>
+      <li>Instalar cada librería</li>
+      <li>Configurar el sistema</li>
+      <li>Definir las variables</li>
+      <li><em style="color:var(--gray)">…y esperar que ande</em></li>
+    </ol>
+  </div>
+  <p class="abs" style="left:137px;width:700px;top:790px;text-align:center;font-size:34px">Cada persona lo <b>reproduce</b></p>
+  <svg class="abs" style="left:870px;top:520px" width="180" height="80"><path d="M10,40H160" stroke="#000" stroke-width="6" marker-end="url(#ah)"/></svg>
+  <svg class="abs" style="left:1130px;top:370px" width="640" height="420" font-family="Agrandir">
+    <path d="M320,20L600,120L320,220L40,120Z" fill="#E2A9F1"/>
+    <path d="M40,120L320,220V440L40,340Z" fill="var(--purple)"/>
+    <path d="M600,120L320,220V440L600,340Z" fill="#A24CBC"/>
+    <path d="M180,70L460,170" stroke="#fff" stroke-width="10" opacity=".7"/>
+    <g fill="#fff" text-anchor="middle" font-family="Agrandir Bold" font-size="26">
+      <text x="180" y="250" transform="skewY(20) translate(0,-65)">Sistema operativo</text>
+      <text x="180" y="295" transform="skewY(20) translate(0,-65)">Librerías</text>
+      <text x="180" y="340" transform="skewY(20) translate(0,-65)">Código</text>
+    </g>
+  </svg>
+  <p class="abs" style="left:1130px;width:640px;top:790px;text-align:center;font-size:34px">Se distribuye <b>ya armado</b></p>
+  <p class="qt abs f" style="left:137px;right:137px;top:900px">Esa es la idea detrás de los <b>contenedores</b></p>
+</section>
+
+<!-- 24 · La regla -->
+<section class="slide">
+  <div class="cnt" style="text-align:center">
+    <p class="qt" style="font-size:60px;margin-top:20px">El entorno de desarrollo debe parecerse<br><b>lo más posible</b> al productivo</p>
+    <p style="font-size:36px;margin-top:70px">“Lo más posible” no quiere decir idéntico: no tiene sentido que cada persona tenga un clúster propio.</p>
+    <p style="font-size:36px;margin-top:40px">Quiere decir idéntico <b>en todo lo que pueda cambiar el comportamiento del código</b>:</p>
+    <div style="display:flex;justify-content:center;gap:30px;margin-top:40px">
+      <span class="chip" style="background:var(--purple);color:#fff;font-size:36px;padding:16px 40px">Versiones</span>
+      <span class="chip" style="background:var(--purple);color:#fff;font-size:36px;padding:16px 40px">Configuración</span>
+      <span class="chip" style="background:var(--purple);color:#fff;font-size:36px;padding:16px 40px">Formato de los datos</span>
+    </div>
+  </div>
+</section>
+
+<!-- 25 · Una advertencia -->
+<section class="slide">
+  <div class="cnt" style="right:820px">
+    <h2>Parecerse no significa usar datos productivos alegremente</h2>
+    <p style="font-size:36px">Los datos reales suelen tener <b>restricciones legales y de privacidad</b>, y el acceso a producción está restringido justamente por eso.</p>
+    <p style="font-size:36px;margin-top:36px">Lo que se busca es una <b>muestra representativa y anonimizada</b>: parecida en forma y en estadística, no la misma.</p>
+  </div>
+  <svg class="abs" style="left:1150px;top:250px" width="680" height="760" font-family="Agrandir" data-cyl="200,120,150,40,330,prd">
+    <!-- candado -->
+    <g transform="translate(200,330)">
+      <path d="M-55,0V-45A55,55 0 0 1 55,-45V0" fill="none" stroke="#000" stroke-width="22"/>
+      <rect x="-85" y="-5" width="170" height="130" rx="16" fill="#000"/>
+      <circle cy="45" r="16" fill="#fff"/><rect x="-6" y="45" width="12" height="40" fill="#fff"/>
+    </g>
+    <text x="200" y="560" text-anchor="middle" font-size="28" font-family="Agrandir Heavy" fill="var(--prd)">DATOS PRODUCTIVOS</text>
+    <path d="M360,380C450,380 480,480 490,560" stroke="#000" stroke-width="5" fill="none" stroke-dasharray="12 9" marker-end="url(#ah)"/>
+    <text x="440" y="350" font-size="24" font-family="Agrandir Italics" fill="#555">muestreo +</text>
+    <text x="440" y="378" font-size="24" font-family="Agrandir Italics" fill="#555">anonimización</text>
+    <g data-cyl="500,590,70,20,80,dev"></g>
+    <text x="500" y="740" text-anchor="middle" font-size="26" font-family="Agrandir Heavy" fill="var(--dev)">MUESTRA</text>
+  </svg>
+</section>
+
+<!-- 26 · Ideas clave -->
+<section class="slide">
+  <div class="cnt" style="top:200px">
+    <h2>Ideas clave de este video</h2>
+    <ul class="b" style="font-size:37px;line-height:1.33">
+      <li class="f" style="margin:22px 0"><b>Producción no se define por la tecnología, sino por la consecuencia.</b> Si alguien decide con esa salida, es producción — aunque sea un notebook.</li>
+      <li class="f">Se diferencian en <b>cinco dimensiones</b>: propósito, escala, configuración, acceso y mantenimiento. Desarrollo optimiza iteración; producción, confiabilidad.</li>
+      <li class="f">En ML hay <b>dos cargas productivas opuestas</b>: entrenar necesita cómputo y tiempo; predecir, rapidez y austeridad.</li>
+      <li class="f"><b>Los datos también son parte del entorno</b>, y suelen ser la diferencia que más sorprende.</li>
+      <li class="f"><b>“En mi máquina andaba” es un diagnóstico.</b> Se cierra con versiones fijas, configuración y secretos fuera del código, y el entorno empaquetado. El entorno que falta estandarizar casi siempre es el de desarrollo.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 27 · Despedida -->
+<section class="slide thanks nohdr">
+  <img class="bg" src="img/fondo.png" alt="">
+  <h1>MUCHAS<br>GRACIAS</h1>
+  <div class="hdr foot"><img src="img/logo_blanco.png" alt=""><div class="l1" style="color:#fff">CEIA - FIUBA</div><div class="l2" style="color:#fff">Universidad de Buenos Aires</div><div class="r1" style="color:#fff">PROFESOR</div><div class="r2" style="color:#fff">Dr. Ing. Facundo Adrián Lucianna</div></div>
+</section>
+
+</div>
+<div id="hud"></div>
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const C = n => getComputedStyle(document.documentElement).getPropertyValue('--' + n).trim();
+  const h = (tag, attrs = {}, html = '') => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    el.innerHTML = html;
+    return el;
+  };
+  const s = (tag, attrs = {}, text) => {
+    const el = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    if (text != null) el.textContent = text;
+    return el;
+  };
+  const ENV = {dev: C('orange'), stg: C('yellow'), prd: C('teal')};
+
+  // ── Cabecera de cada diapositiva ─────────────────────────────────────────
+  document.querySelectorAll('.slide:not(.nohdr)').forEach(sl => {
+    const dark = sl.classList.contains('dark');
+    sl.prepend(h('div', {class: 'hdr'},
+      `<img src="img/${dark ? 'logo_blanco' : 'logo_negro'}.png" alt="">` +
+      '<div class="l1">CEIA - FIUBA</div><div class="l2">Universidad de Buenos Aires</div>' +
+      '<div class="r1">PROFESOR</div><div class="r2">Dr. Ing. Facundo Adrián Lucianna</div>'));
+  });
+
+  // ── Cilindros de datos: data-cyl="cx,y,rx,ry,alto,color" ─────────────────
+  document.querySelectorAll('[data-cyl]').forEach(el => {
+    const [cx, y, rx, ry, hh] = el.dataset.cyl.split(',').slice(0, 5).map(Number), col = ENV[el.dataset.cyl.split(',')[5]];
+    const g = s('g');
+    g.append(s('path', {d: `M${cx - rx},${y}V${y + hh}A${rx},${ry} 0 0 0 ${cx + rx},${y + hh}V${y}`, fill: col}));
+    for (let k = 1; k < 3; k++)
+      g.append(s('path', {d: `M${cx - rx},${y + hh * k / 3}A${rx},${ry} 0 0 0 ${cx + rx},${y + hh * k / 3}`, fill: 'none', stroke: '#fff', 'stroke-width': 4, opacity: .6}));
+    g.append(s('ellipse', {cx, cy: y, rx, ry, fill: col, stroke: '#fff', 'stroke-width': 4}));
+    el.prepend(g);
+  });
+
+  // ── Capas del entorno (diapositiva 6) ────────────────────────────────────
+  document.querySelectorAll('.rings').forEach(svg => {
+    const cx = 1390, cy = 625;
+    const rings = [['INFRAESTRUCTURA', 385, '#EFEFEF', '#777'], ['DATOS', 305, '#E4E4E4', '#666'],
+                   ['CONFIGURACIÓN', 225, '#F1D7F8', '#A24CBC'], ['DEPENDENCIAS', 145, '#E2A9F1', '#7A2F92']];
+    rings.forEach(([t, r, fill, col], k) => {
+      svg.append(s('circle', {cx, cy, r, fill, stroke: '#fff', 'stroke-width': 6}));
+      const inner = k < 3 ? rings[k + 1][1] : 70;
+      svg.append(s('text', {x: cx, y: cy - (r + inner) / 2 + 10, 'text-anchor': 'middle', 'font-size': 28, fill: col, 'letter-spacing': 1}, t));
+    });
+    svg.append(s('circle', {cx, cy, r: 70, fill: '#000'}));
+    svg.append(s('text', {x: cx, y: cy + 10, 'text-anchor': 'middle', 'font-size': 28, fill: '#fff', 'font-family': 'Menlo,monospace'}, '</>'));
+    svg.append(s('text', {x: cx, y: cy + 45, 'text-anchor': 'middle', 'font-size': 20, fill: '#fff'}, 'CÓDIGO'));
+  });
+
+  // ── Entrenamiento vs. inferencia: barras opuestas (diapositiva 12) ───────
+  document.querySelectorAll('.bfly').forEach(el => {
+    const rows = [['Cómputo y memoria', 'Mucho', 'Poco'],
+                  ['Tiempo tolerado', 'Horas: nadie espera', 'Milisegundos, o una ventana acotada'],
+                  ['Datos que necesita', 'El histórico completo', 'Solo el modelo'],
+                  ['Instrumental', 'Todo: exploración, gráficos, evaluación', 'Lo mínimo']];
+    const L = 820, R = 1100, bh = 96, gap = 34, top = 70;
+    el.append(h('div', {class: 'abs f', 'data-f': 1, style: `left:${L - 640}px;width:640px;top:0;text-align:right;font:34px 'Agrandir Heavy';color:${C('purple')}`}, 'ENTRENAMIENTO'));
+    el.append(h('div', {class: 'abs f', 'data-f': 2, style: `left:${R}px;top:0;font:34px 'Agrandir Heavy';color:${C('teal')}`}, 'INFERENCIA'));
+    rows.forEach(([lab, tr, inf], k) => {
+      const y = top + k * (bh + gap);
+      el.append(h('div', {class: 'abs', style: `left:${L}px;width:${R - L}px;top:${y}px;height:${bh}px;display:flex;align-items:center;justify-content:center;text-align:center;font:28px/1.15 'Agrandir Bold'`}, lab));
+      el.append(h('div', {class: 'abs f gx', 'data-f': 1, style: `left:${L - 660}px;width:640px;top:${y}px;height:${bh}px;background:${C('purple')};color:#fff;display:flex;align-items:center;justify-content:flex-end;padding-right:26px;font:28px 'Agrandir Medium';transform-origin:right center`}, tr));
+      el.append(h('div', {class: 'abs f gx', 'data-f': 2, style: `left:${R + 20}px;width:110px;top:${y}px;height:${bh}px;background:${C('cyan')};transform-origin:left center`}));
+      el.append(h('div', {class: 'abs f', 'data-f': 2, style: `left:${R + 150}px;width:520px;top:${y}px;height:${bh}px;display:flex;align-items:center;font:28px/1.2 'Agrandir Medium'`}, inf));
+    });
+  });
+
+  // ── El mismo pipeline en dos entornos (diapositiva 15) ───────────────────
+  document.querySelectorAll('.pipe').forEach(el => {
+    const col = ENV[el.dataset.env], W = el.offsetWidth || 760, H = 280;
+    el.style.border = `5px dashed ${col}`;
+    el.append(h('div', {class: 'abs tag', style: `left:24px;top:18px;color:${col};font-size:28px`}, el.dataset.env === 'dev' ? 'DESARROLLO' : 'PRODUCCIÓN'));
+    const st = ['Ingesta', 'Preparación', 'Entrenamiento', 'Evaluación'], bw = 158, g = (W - 60 - 4 * bw) / 3;
+    const svg = s('svg', {width: W, height: H, style: 'position:absolute;left:0;top:0'});
+    el.append(svg);
+    st.forEach((t, i) => {
+      const x = 25 + i * (bw + g);
+      el.append(h('div', {class: 'box', style: `position:absolute;left:${x}px;top:110px;width:${bw}px;height:100px;background:${C('purple')};font-size:19px;padding:2px`}, t));
+      if (i < 3) svg.append(s('path', {d: `M${x + bw},160H${x + bw + g - 4}`, stroke: '#000', 'stroke-width': 4, 'marker-end': 'url(#ah)'}));
+    });
+  });
+
+  // ── Servidores iguales vs. máquinas distintas (diapositiva 19) ───────────
+  document.querySelectorAll('.fleet').forEach(el => {
+    const prod = el.dataset.env === 'prd';
+    const vers = prod ? Array(5).fill(['3.12', '2.1.4']) : [['3.9', '1.3.0'], ['3.12', '2.2.1'], ['3.11', '1.5.3'], ['3.8', '0.24'], ['3.12', '2.0.0']];
+    const cols = prod ? Array(5).fill(C('teal')) : [C('orange'), C('coral'), C('yellow'), C('pink'), C('green')];
+    const svg = s('svg', {width: 780, height: 300, 'font-family': 'Menlo,monospace'});
+    vers.forEach(([lang, lib], i) => {
+      const x = 8 + i * 154, col = cols[i];
+      if (prod) {
+        svg.append(s('rect', {x, y: 40, width: 130, height: 200, rx: 8, fill: col}));
+        for (let k = 0; k < 3; k++) svg.append(s('rect', {x: x + 14, y: 60 + k * 22, width: 102, height: 10, rx: 3, fill: '#fff', opacity: .5}));
+        svg.append(s('text', {x: x + 65, y: 170, 'text-anchor': 'middle', 'font-size': 22, fill: '#fff'}, 'v' + lang));
+        svg.append(s('text', {x: x + 65, y: 205, 'text-anchor': 'middle', 'font-size': 22, fill: '#fff'}, 'lib ' + lib));
+      } else {
+        const dy = [0, 30, 10, 40, 18][i];
+        svg.append(s('rect', {x: x + 8, y: 60 + dy, width: 114, height: 92, rx: 6, fill: '#fff', stroke: col, 'stroke-width': 8}));
+        svg.append(s('path', {d: `M${x - 4},${160 + dy}H${x + 134}L${x + 124},${176 + dy}H${x + 6}Z`, fill: col}));
+        svg.append(s('text', {x: x + 65, y: 98 + dy, 'text-anchor': 'middle', 'font-size': 22}, 'v' + lang));
+        svg.append(s('text', {x: x + 65, y: 130 + dy, 'text-anchor': 'middle', 'font-size': 20}, 'lib ' + lib));
+      }
+    });
+    el.append(svg);
+  });
+
+  // ── Escalera de las cuatro medidas (diapositiva 20) ──────────────────────
+  const MEDIDAS = [['Mismas versiones que producción', 'el lenguaje y cada librería: el <b>lock file</b>'],
+                   ['Configuración fuera del código', 'mismo código; cambia lo que se le inyecta'],
+                   ['Secretos fuera del código', 'nunca credenciales en el repositorio'],
+                   ['Empaquetar el entorno completo', 'distribuirlo ya armado']];
+  document.querySelectorAll('.stair').forEach(el => {
+    const W = 1646, H = 560, g = 30, w = (W - 3 * g) / 4, show = +el.dataset.show;
+    MEDIDAS.forEach(([t, d], i) => {
+      const hh = H * (0.5 + i / 6), on = i < show;
+      el.append(h('div', {class: 'abs' + (on ? ' f' : ''), style: `left:${i * (w + g)}px;top:${H - hh}px;width:${w}px;height:${hh}px;padding:24px 26px;` +
+        (on ? `background:${C('purple')};color:#fff` : `border:4px dashed ${C('gray')};color:${C('gray')}`)},
+        `<p style="font:60px/1 'Agrandir Heavy'">${i + 1}</p>` +
+        (on ? `<p style="font:30px/1.15 'Agrandir Bold';margin-top:14px">${t}</p><p style="font:26px/1.25 'Agrandir Medium';margin-top:12px">${d}</p>` : '')));
+    });
+  });
+
+  // ── Escalera en miniatura en las diapositivas 21–23 ──────────────────────
+  // Repite la escalera de la diap. 20: vistas en lila, la actual en violeta, las que faltan punteadas.
+  document.querySelectorAll('[data-med]').forEach(sl => {
+    const k = +sl.dataset.med, bw = 64, g = 8, H = 110;
+    const box = h('div', {class: 'abs', style: `right:137px;top:200px;width:${4 * bw + 3 * g}px;height:${H + 44}px`});
+    for (let i = 1; i <= 4; i++) {
+      const hh = H * (0.5 + (i - 1) / 6), cur = i === k, seen = i < k;
+      box.append(h('div', {class: 'box abs', style: `left:${(i - 1) * (bw + g)}px;top:${H - hh}px;width:${bw}px;height:${hh}px;align-items:flex-start;justify-content:flex-start;padding:6px 10px;font:24px 'Agrandir Heavy';` +
+        (cur ? `background:${C('purple')}` : seen ? `background:${C('lilac')}` : `background:#fff;color:${C('gray')};border:3px dashed ${C('gray')}`)}, i));
+    }
+    box.append(h('div', {class: 'abs tag', style: `right:0;top:${H + 12}px;font-size:22px;letter-spacing:0;color:${C('purple')}`}, MEDIDAS[k - 1][0]));
+    sl.append(box);
+  });
+
+  // ── Navegación (misma que v01/v02/v03) + fragmentos por click ────────────
+  const slides = [...document.querySelectorAll('.slide')];
+  slides.forEach((sl, k) => { if (k > 0 && !sl.dataset.tr) { sl.dataset.tr = 'wipe'; sl.dataset.dir = 'l'; } sl.dataset.ms ||= 500; });
+  // Pasos de cada diapositiva: grupos de .f; data-f fija el número de paso, si no va correlativo
+  const steps = slides.map(sl => {
+    const g = []; let last = 0;
+    sl.querySelectorAll('.f').forEach(e => { const k = e.dataset.f ? +e.dataset.f : last + 1; last = k; (g[k - 1] ||= []).push(e); });
+    return g.filter(Boolean);
+  });
+  const W = 1920, H = 1080;
+  let i = 0, j = 0, hudT;
+  const fit = () => {
+    const sc = Math.min(innerWidth / W, innerHeight / H);
+    slides.forEach(el => el.style.transform = `scale(${sc})`);
+  };
+  const KF = {
+    wipe: d => {
+      const from = {l: 'inset(0 100% 0 0)', r: 'inset(0 0 0 100%)', u: 'inset(0 0 100% 0)', d: 'inset(100% 0 0 0)'}[d];
+      return [{clipPath: from}, {clipPath: 'inset(0 0 0 0)'}];
+    },
+    circle: () => [{clipPath: 'circle(0% at 50% 50%)'}, {clipPath: 'circle(75% at 50% 50%)'}],
+  };
+  let anims = [];
+  const animate = (cur, prev) => {
+    const kind = cur.dataset.tr;
+    if (!KF[kind] || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const opts = {duration: +cur.dataset.ms, easing: 'ease-in-out'};
+    prev.classList.add('prev');
+    prev.style.zIndex = 0; cur.style.zIndex = 1;
+    const a = cur.animate(KF[kind](cur.dataset.dir), opts);
+    anims.push(a);
+    a.onfinish = a.oncancel = () => { prev.classList.remove('prev'); prev.style.zIndex = cur.style.zIndex = ''; };
+  };
+  const paint = () => steps[i].forEach((grp, k) => grp.forEach(e => e.classList.toggle('in', k < j)));
+  const show = (n, step, fromHash) => {
+    const prev = i;
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    j = Math.max(0, Math.min(steps[i].length, step));
+    anims.forEach(a => a.finish()); anims = [];
+    slides.forEach((el, k) => el.classList.toggle('on', k === i));
+    paint();
+    if (!fromHash && i === prev + 1) animate(slides[i], slides[prev]);
+    if (!fromHash) history.replaceState(null, '', '#' + (i + 1));
+    const hud = document.getElementById('hud');
+    hud.textContent = (i + 1) + ' / ' + slides.length + (steps[i].length ? ` · ${j}/${steps[i].length}` : '');
+    document.body.classList.add('hud');
+    clearTimeout(hudT); hudT = setTimeout(() => document.body.classList.remove('hud'), 1200);
+  };
+  const next = () => j < steps[i].length ? show(i, j + 1, true) : show(i + 1, 0);
+  const back = () => j > 0 ? show(i, j - 1, true) : show(i - 1, Infinity);
+  const ALL = new URLSearchParams(location.search).has('all');  // ?all muestra cada diapositiva completa
+  const fromHash = () => show((parseInt(location.hash.slice(1), 10) || 1) - 1, ALL ? Infinity : 0, true);
+  if (new URLSearchParams(location.search).has('notr')) Object.keys(KF).forEach(k => delete KF[k]);
+  addEventListener('resize', fit);
+  addEventListener('hashchange', fromHash);
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { next(); e.preventDefault(); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { back(); e.preventDefault(); }
+    else if (e.key === 'Home') show(0, 0);
+    else if (e.key === 'End') show(slides.length - 1, 0);
+    else if (e.key === 'f' || e.key === 'F') {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    }
+  });
+  addEventListener('click', e => e.clientX < innerWidth / 3 ? back() : next());
+  fit(); fromHash();
+})();
+</script>
+</body>
+</html>
