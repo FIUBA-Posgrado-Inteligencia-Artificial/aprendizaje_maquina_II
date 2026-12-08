@@ -146,5 +146,5 @@ Las respuestas ubican el nivel de madurez de un equipo mucho mejor que cualquier
 [C] Tres. Nivel cero: proceso manual, código monolítico, el objetivo es el modelo. Correcto para pruebas de concepto, riesgoso para producción.
 [C] Cuatro. Nivel uno: el entregable pasa a ser un pipeline automatizado, con validación de datos y de modelo, metadata, disparadores y simetría entre desarrollo y producción. Es el salto que da más valor por unidad de esfuerzo.
 [C] Y cinco. Nivel dos: integración y entrega continuas del propio pipeline. Se justifica con varios pipelines en producción. El nivel más alto no siempre es el correcto.
-[PAUSA] En la próxima clase empezamos por el primer escalón concreto hacia el nivel uno: convertir ese notebook en código modular y reutilizable.
+[PAUSA] Más adelante en el curso empezamos por el primer escalón concreto hacia el nivel uno: convertir ese notebook en código modular y reutilizable.
 [CD] [SONREÍR / SALUDO FINAL] ¡Nos vemos en el próximo video!

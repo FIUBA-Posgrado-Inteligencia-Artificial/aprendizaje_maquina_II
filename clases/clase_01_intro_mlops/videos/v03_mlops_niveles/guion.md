@@ -208,7 +208,7 @@ Las ideas clave para llevarse:
 4. **Nivel 1:** el entregable pasa a ser un **pipeline automatizado**, con validación de datos y de modelo, metadata, disparadores y simetría entre desarrollo y producción. Es el salto que da más valor por unidad de esfuerzo.
 5. **Nivel 2:** integración y entrega continuas **del propio pipeline**. Se justifica con varios pipelines en producción — el nivel más alto no siempre es el correcto.
 
-En la próxima clase empezamos por el primer escalón concreto hacia el nivel 1: convertir ese notebook en código modular y reutilizable.
+Más adelante en el curso empezamos por el primer escalón concreto hacia el nivel 1: convertir ese notebook en código modular y reutilizable.
 
 ---
 
